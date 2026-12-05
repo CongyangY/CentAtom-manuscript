@@ -12,18 +12,20 @@ This companion repository hosts the exact figure-generation, supplementary-table
 
 ---
 
-## Repository Contents (`scripts/`)
+## Repository Contents
 
-| Script | Purpose |
+| Path | Purpose |
 | :--- | :--- |
 | `scripts/style_utils.py` | Shared *NAR* publication styling (editable Type-42 PDF & Arial `<text>` SVG export + font-size/vector validation) |
 | `scripts/make_main_figures.py` | Reproduces **Main Figures 1–6** and **Graphical Abstract** (`PDF`, `SVG`, and `300-DPI PNG`) |
 | `scripts/make_supp_figures.py` | Reproduces **Supplementary Figures S1–S14** across *Arabidopsis* (40 chrs), rice (72 chrs), tetraploid wheat (168 chrs), human CHM13, and soybean (80 chrs) |
 | `scripts/make_supp_tables.py` | Generates **Supplementary Tables S1–S9** formatted in `.xlsx` workbooks |
-| `scripts/download_expanded_cohorts.py` | Downloads public NCBI / SoyBase T2T & HiFi assemblies with SHA-256 verification |
+| `scripts/download_expanded_cohorts.py` | Downloads public NCBI / SoyBase T2T & HiFi assemblies with SHA-256 verification (`download_receipts_expanded.tsv`) |
 | `scripts/run_expanded_centatom.py` | Executes `centatom` end-to-end across expanded multi-accession cohorts |
 | `scripts/summarize_expanded_cohorts.py` | Computes summary tables for recall, bipartition asymmetry, spillover, and spatial divergence |
+| `scripts/athila_annotations.py` & `published_domains.py` | Extracts published *Arabidopsis* reference repeat and domain annotations |
 | `scripts/verify_manuscript_package.py` | Validates vector text editability, DPI, and numerical consistency across all figures and tables |
+| `benchmarks/` | Pre-computed 42-chromosome uncropped, 6-tool peer predictor, and 173-centromere ablation ledgers & reports |
 
 ---
 

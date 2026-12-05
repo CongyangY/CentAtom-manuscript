@@ -14,8 +14,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.font_manager as fm
 
-CENTATOM_ROOT = Path(os.environ.get("CENTATOM_WORKSPACE", Path(__file__).resolve().parents[1]))
-MANUSCRIPT_ROOT = CENTATOM_ROOT / "manuscript_gr"
+SCRIPT_DIR = Path(__file__).resolve().parent
+CENTATOM_ROOT = Path(os.environ.get("CENTATOM_ROOT", os.environ.get("CENTATOM_WORKSPACE", SCRIPT_DIR.parent)))
+MANUSCRIPT_ROOT = Path(os.environ.get("CENTATOM_WORKFLOW_ROOT", SCRIPT_DIR.parent))
 MAIN_FIG_DIR = MANUSCRIPT_ROOT / "figures" / "main"
 SUPP_FIG_DIR = MANUSCRIPT_ROOT / "figures" / "supplementary"
 TABLE_DIR = MANUSCRIPT_ROOT / "tables"
@@ -25,6 +26,10 @@ ARIAL_PATHS = [
     "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
     "/System/Library/Fonts/Supplemental/Arial Italic.ttf",
     "/System/Library/Fonts/Supplemental/Arial Bold Italic.ttf",
+    "/usr/share/fonts/truetype/msttcorefonts/Arial.ttf",
+    "/usr/share/fonts/truetype/msttcorefonts/Arial_Bold.ttf",
+    "/usr/share/fonts/truetype/msttcorefonts/Arial_Italic.ttf",
+    "/usr/share/fonts/truetype/msttcorefonts/Arial_Bold_Italic.ttf",
 ]
 
 PALETTE = {
@@ -85,7 +90,7 @@ def configure_matplotlib() -> None:
 
     plt.rcParams.update({
         "font.family": "sans-serif",
-        "font.sans-serif": ["Arial"],
+        "font.sans-serif": ["Arial", "Liberation Sans", "DejaVu Sans"],
         "pdf.fonttype": 42,
         "ps.fonttype": 42,
         "svg.fonttype": "none",
@@ -151,7 +156,7 @@ def validate_svg_file(svg_path: Path) -> None:
 
             m_font = re.search(r"font-family:\s*([^;]+)", style)
             font_val = m_font.group(1) if m_font else font_attr
-            if font_val and "Arial" not in font_val:
+            if font_val and not any(f in font_val for f in ("Arial", "Liberation Sans", "DejaVu Sans")):
                 bad_fonts.append((font_val, "".join(elem.itertext())[:40]))
 
             m_size = re.search(r"font-size:\s*([0-9.]+)px", style)

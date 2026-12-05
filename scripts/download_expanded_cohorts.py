@@ -3,16 +3,19 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import subprocess
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
 
-import os
-ANALYSES_ROOT = Path(os.environ.get("CENTATOM_ANALYSES_ROOT", Path(__file__).resolve().parents[1] / "manuscript_gr" / "analyses"))
+WORKFLOW_ROOT = Path(os.environ.get("CENTATOM_WORKFLOW_ROOT", Path(__file__).resolve().parents[1]))
+ANALYSES_ROOT = WORKFLOW_ROOT / "analyses"
 
 DOWNLOAD_JOBS = [
-    # 1. Arabidopsis PRJEB55353 (7 downloaded + local Col-CEN_v1.2 = 8 accessions x 5 chromosomes = 40 chromosomes)
+    # 1. Arabidopsis (Col-CEN v1.2 + 7 PRJEB55353 assemblies = 8 accessions x 5 chromosomes = 40 chromosomes)
+    ("arabidopsis_pan5", "Col-0", "Col-CEN_v1.2",
+     "https://github.com/schatzlab/Col-CEN/raw/main/v1.2/Col-CEN_v1.2.fasta.gz"),
     ("arabidopsis_pan5", "Ler-0", "GCA_946406525.1",
      "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCA/946/406/525/GCA_946406525.1_Ler-0.7213.PacbioHiFiAssembly/GCA_946406525.1_Ler-0.7213.PacbioHiFiAssembly_genomic.fna.gz"),
     ("arabidopsis_pan5", "Cvi-0", "GCA_946414125.1",

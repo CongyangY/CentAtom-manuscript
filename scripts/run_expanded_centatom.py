@@ -7,6 +7,7 @@ import gzip
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -17,11 +18,13 @@ import pandas as pd
 
 os.environ.setdefault("MPLCONFIGDIR", "/tmp/centatom_mpl_cache")
 
-CENTATOM_ROOT = Path(os.environ.get("CENTATOM_WORKSPACE", Path(__file__).resolve().parents[1]))
-ANALYSES_ROOT = CENTATOM_ROOT / "manuscript_gr" / "analyses"
-MINIMAP2 = Path(os.environ.get("MINIMAP2", "minimap2"))
-PYTHON_BIN = Path(os.environ.get("PYTHON_BIN", sys.executable))
-COLCEN_FASTA = Path(os.environ.get("COLCEN_FASTA", "Col-CEN_v1.2.fasta.gz"))
+SCRIPT_DIR = Path(__file__).resolve().parent
+CENTATOM_ROOT = Path(os.environ.get("CENTATOM_ROOT", os.environ.get("CENTATOM_WORKSPACE", SCRIPT_DIR.parent)))
+WORKFLOW_ROOT = Path(os.environ.get("CENTATOM_WORKFLOW_ROOT", SCRIPT_DIR.parent))
+ANALYSES_ROOT = WORKFLOW_ROOT / "analyses"
+MINIMAP2 = Path(shutil.which(os.environ.get("MINIMAP2", "minimap2")) or "minimap2")
+PYTHON_BIN = Path(sys.executable)
+COLCEN_FASTA = Path(os.environ.get("COLCEN_FASTA", ANALYSES_ROOT / "arabidopsis_pan5" / "raw_genomes" / "Col-0.fna.gz"))
 
 
 def _extract_chromosomes(

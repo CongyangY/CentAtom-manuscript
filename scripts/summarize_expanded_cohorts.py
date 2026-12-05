@@ -7,6 +7,8 @@ from collections import Counter, defaultdict
 import csv
 import gzip
 import json
+import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -15,11 +17,13 @@ import numpy as np
 import openpyxl
 import pandas as pd
 
-CENTATOM_ROOT = Path(os.environ.get("CENTATOM_WORKSPACE", Path(__file__).resolve().parents[1]))
-ANALYSES_ROOT = CENTATOM_ROOT / "manuscript_gr" / "analyses"
-MINIMAP2 = Path(os.environ.get("MINIMAP2", "minimap2"))
+SCRIPT_DIR = Path(__file__).resolve().parent
+CENTATOM_ROOT = Path(os.environ.get("CENTATOM_ROOT", os.environ.get("CENTATOM_WORKSPACE", SCRIPT_DIR.parent)))
+WORKFLOW_ROOT = Path(os.environ.get("CENTATOM_WORKFLOW_ROOT", SCRIPT_DIR.parent))
+ANALYSES_ROOT = WORKFLOW_ROOT / "analyses"
+MINIMAP2 = Path(shutil.which(os.environ.get("MINIMAP2", "minimap2")) or "minimap2")
 sys.path.insert(0, str(CENTATOM_ROOT))
-sys.path.insert(0, str(CENTATOM_ROOT / "examples/arabidopsis_pangenome"))
+sys.path.insert(0, str(SCRIPT_DIR))
 
 
 def _intersection(s1: int, e1: int, s2: int, e2: int) -> int:

@@ -14,7 +14,7 @@ Complete All-Chromosome & Native CentAtom Plot Coverage:
 - Fig S11: ALL 14 Tetraploid Wheat chromosomes bidirectional repeat mass turnover vs wild emmer (168 centromeres).
 - Fig S12: Native centatom plot comparative suite in wheat (UPGMA heatmap, Mantel scatterplots, 2D spatial divergence matrix, age-band flux).
 - Fig S13: ALL 20 Soybean chromosomes x 4 assemblies (80 centromeres) physical CentGm & retrotransposon barcodes.
-- Fig S14: Soybean single-locus self-similarity & repeat portraits at repositioned vs retained centromeres (Chr08, Chr09, Chr18, Chr13) + divergence spectra.
+- Fig S14: Soybean single-locus self-similarity & repeat portraits and measured CENH3 enrichment (Chr08, Chr09, Chr18, Chr13).
 """
 
 from __future__ import annotations
@@ -45,6 +45,7 @@ from scipy.spatial.distance import squareform
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 from centatom.plot_manuscript import _set_lag_ticks
+import soybean_chipseq as soy_chip
 from style_utils import BENCHMARK_ROOT, channel_summary, input_fasta, template_families, wheat_cluster_labels
 
 from centatom.fast_kmer import canonical_kmers, tfidf_matrix
@@ -1384,31 +1385,16 @@ def make_figs13() -> None:
 # ==============================================================================
 def make_figs14() -> None:
     work = ANALYSES_ROOT / "soybean_pan20"
-    fig = plt.figure(figsize=(7.6, 8.2))
-    gs = gridspec.GridSpec(2, 2, hspace=0.44, wspace=0.28, left=0.09, right=0.97, top=0.93, bottom=0.07)
-
-    p80 = pd.read_table(work / "soybean_80chr_pangenome_summary.tsv").set_index(["sample", "chrom"])
-    loci = pd.read_table(work / "soybean_loci.tsv")
-    loci_4 = []
-    for sample, chrom in [("SoyC01", "Chr08"), ("Wm82", "Chr09"), ("Wm82", "Chr18"), ("Wm82", "Chr13")]:
-        subset = loci[(loci.accession == sample) & (loci.chrom == chrom)]
-        bars = []
-        min_s, max_e = int(subset.start0.min()), int(subset.end0.max())
-        if not any("retained" in r.locus_id for r in subset.itertuples()) and (sample, chrom) in p80.index:
-            plat = p80.loc[(sample, chrom)]
-            ps, pe = int(plat.refined_start0), int(plat.refined_end0)
-            bars.append((ps / 1e6, pe / 1e6, SAT_COL_DARK, "CentGm"))
-            min_s, max_e = min(min_s, ps), max(max_e, pe)
-        for locus in subset.itertuples():
-            retained = "retained" in locus.locus_id
-            label = "CentGm" if retained else ("Partial CENH3" if "partial" in locus.locus_id else "Active ENC")
-            bars.append((locus.start0 / 1e6, locus.end0 / 1e6, SAT_COL_DARK if retained else "#BE123C", label))
-        loci_4.append((sample, chrom, min_s - 400000, max_e + 400000, bars, f"{sample} {chrom}"))
-
-    for idx_l, (samp, ch, ws0, we0, bars, title_txt) in enumerate(loci_4):
+    fig = plt.figure(figsize=(7.6, 7.8))
+    gs = gridspec.GridSpec(2, 2, hspace=0.35, wspace=0.31, left=0.095, right=0.98, top=0.95, bottom=0.07)
+    loci_4 = [("SoyC01", "Chr08"), ("Wm82", "Chr09"), ("Wm82", "Chr18"), ("Wm82", "Chr13")]
+    for idx_l,(samp,ch) in enumerate(loci_4):
         rr, cc = divmod(idx_l, 2)
-        cell = gridspec.GridSpecFromSubplotSpec(2, 1, subplot_spec=gs[rr, cc], height_ratios=[2.4, 0.55], hspace=0.10)
-        ax_tri, ax_bar = fig.add_subplot(cell[0]), fig.add_subplot(cell[1])
+        t = soy_chip.window(samp,ch,5)
+        ws0, we0 = int(t.start0.iloc[0]), int(t.end0.iloc[-1])
+        title_txt = f"{samp} {ch}"
+        cell = gs[rr,cc].subgridspec(3,1,height_ratios=[2.15,1.05,.37],hspace=.10)
+        ax_tri,ax_signal,ax_bar = [fig.add_subplot(cell[j]) for j in range(3)]
 
         seq = _read_fasta_record(work / f"chroms/{samp}_{ch}.fa")[ws0:we0]
         win_bp = 20_000 if (we0 - ws0) <= 4_000_000 else 35_000
@@ -1454,20 +1440,16 @@ def make_figs14() -> None:
         ax_tri.set_title(title_txt, loc="left", fontsize=7.2)
         add_panel_label(ax_tri, chr(65 + idx_l), x=-0.16, y=1.05)
 
-        ax_bar.add_patch(patches.Rectangle((ws0 / 1e6, 0.15), w_mb, 0.35, facecolor="#E2E8F0", edgecolor="#64748B", lw=0.5))
-        for b_idx, (bs, be, bcol, blbl) in enumerate(bars):
-            y_b = 0.15 if bcol == SAT_COL_DARK else 0.58
-            ax_bar.add_patch(patches.Rectangle((bs, y_b), be - bs, 0.32, facecolor=bcol, edgecolor="none", alpha=0.9))
-            ax_bar.text(0.5 * (bs + be), y_b + 0.16, blbl, ha="center", va="center", fontsize=6.0, fontweight="bold",
-                        fontfamily="Arial", color="white")
-        ax_bar.set_xlim(ws0 / 1e6, we0 / 1e6)
-        ax_bar.set_ylim(0, 1.05)
-        ax_bar.set_yticks([])
-        ax_bar.xaxis.set_major_locator(MaxNLocator(4))
-        ax_bar.tick_params(labelsize=6.2)
-        ax_bar.set_xlabel(f"{samp} {ch} coordinate (Mb)", fontsize=6.7)
-        for sp in ("top", "right", "left"):
-            ax_bar.spines[sp].set_visible(False)
+        ax_tri.set_aspect("equal", adjustable="box", anchor="S")
+        scale = ax_tri.inset_axes([.75,.87,.215,.035])
+        cb = fig.colorbar(pc,cax=scale,orientation="horizontal",ticks=[vmin,vmax],format="%.2f")
+        cb.outline.set_linewidth(.4)
+        scale.tick_params(length=2,pad=1,labelsize=6.1)
+        scale.set_title("Similarity",fontsize=6.4,fontweight="normal",pad=3)
+        soy_chip.draw_track(ax_signal,t)
+        ax_signal.set_ylabel("CENH3 ChIP/Input", fontsize=6.6)
+        soy_chip.physical(ax_bar,samp,ch,soy_chip.span(t),rep=True)
+        ax_bar.set_xlabel("Position (Mb)",fontsize=7,labelpad=3)
 
     save_pub_figure(fig, SUPP_FIG_DIR / "FigS14_Soybean_Repositioned_Locus_Portraits")
 

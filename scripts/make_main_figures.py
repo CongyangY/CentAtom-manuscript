@@ -37,6 +37,7 @@ Image.MAX_IMAGE_PIXELS = None
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 from centatom.plot_manuscript import _set_lag_ticks
+import soybean_chipseq as soy_chip
 from style_utils import BENCHMARK_ROOT, input_fasta, template_families, wheat_cluster_labels
 
 from centatom.fast_kmer import tfidf_matrix
@@ -1698,7 +1699,7 @@ def make_fig6() -> None:
     fig = plt.figure(figsize=(7.6, 8.8))
     outer = gridspec.GridSpec(
         3, 1,
-        height_ratios=[1.02, 0.92, 1.25],
+        height_ratios=[0.98, 1.30, 1.19],
         hspace=0.38,
         left=0.09, right=0.98, top=0.95, bottom=0.06,
     )
@@ -1748,41 +1749,13 @@ def make_fig6() -> None:
     ax_c.set_yticklabels(s_accs, fontsize=7.0)
     ax_c.set_xticks(range(20))
     ax_c.set_xticklabels([f"{i}" for i in range(1, 21)], fontsize=6.1)
-    ax_c.set_xlabel("Soybean chromosome (1–20; red boxes: repositioned ENCs)", fontsize=6.8)
+    ax_c.set_xlabel("Chromosome (red boxes mark panel D)", fontsize=6.8)
     ax_c.set_title("Assigned SAT per chromosome (Mb)", loc="left", fontsize=7.4)
     cb_s = fig.colorbar(im_s, ax=ax_c, fraction=0.042, pad=0.03)
     cb_s.ax.tick_params(labelsize=6.2)
     add_panel_label(ax_c, "C", x=-0.16, y=1.06)
 
-    p80_idx = p80.set_index(["sample", "chrom"])
-    bands = gridspec.GridSpecFromSubplotSpec(1, 4, subplot_spec=outer[1], wspace=0.52)
-    for index, chrom in enumerate(sorted(enc_df.chrom.unique())):
-        axis = fig.add_subplot(bands[index])
-        subset = enc_df[enc_df.chrom == chrom]
-        accessions = list(subset.accession.unique())
-        for level, accession in enumerate(accessions):
-            acc_rows = subset[subset.accession == accession]
-            has_retained = any("retained" in r.locus_id for r in acc_rows.itertuples())
-            if not has_retained and (accession, chrom) in p80_idx.index:
-                plat = p80_idx.loc[(accession, chrom)]
-                axis.barh(level + 0.12, float(plat.core_bp) / 1e6, left=float(plat.refined_start0) / 1e6,
-                          height=0.20, color=SAT_COL_DARK)
-            for locus in acc_rows.itertuples():
-                retained = "retained" in locus.locus_id
-                axis.barh(level + (0.12 if retained else -0.12), locus.span_bp/1e6, left=locus.start0/1e6,
-                          height=0.20, color=SAT_COL_DARK if retained else REP_COL_TERRA)
-        axis.set_yticks(range(len(accessions)), accessions, fontsize=6.3)
-        axis.set_ylim(-0.45, len(accessions)-0.55)
-        axis.set_xlabel(f"{chrom} (Mb)", fontsize=7)
-        axis.xaxis.set_major_locator(plt.MaxNLocator(4))
-        axis.tick_params(labelsize=6.3)
-        despine(axis)
-        if index == 0:
-            add_panel_label(axis, "D", x=-0.29, y=1.10)
-            axis.set_title("Schematic domain architecture of active CENH3 vs. CentGm platforms", loc="left", pad=13, fontsize=7.6)
-        if index == 3:
-            axis.legend(handles=[patches.Patch(facecolor=REP_COL_TERRA, label="CENH3"), patches.Patch(facecolor=SAT_COL_DARK, label="CentGm")],
-                        loc="lower right", bbox_to_anchor=(1.05, 1.02), ncol=2, frameon=False, fontsize=6.3)
+    soy_chip.main_panel(fig,outer[1])
 
     bot_gs = gridspec.GridSpecFromSubplotSpec(1, 2, subplot_spec=outer[2], width_ratios=[1.22, 0.98], wspace=0.34)
 
@@ -1797,10 +1770,10 @@ def make_fig6() -> None:
     ax_e.set_yticks(positions, labels, fontsize=6.1)
     ax_e.set_xlim(0, 100)
     ax_e.set_xlabel("Fraction of interval (%)")
-    ax_e.set_title("Repeat composition by locus", loc="left", fontsize=7.4, pad=16)
+    ax_e.set_title("Repeat composition in fixed windows", loc="left", fontsize=7.4, pad=16)
     ax_e.legend(loc="lower left", bbox_to_anchor=(-0.05, 0.98), ncol=3, columnspacing=0.7, handlelength=1, fontsize=6, frameon=False)
     despine(ax_e)
-    add_panel_label(ax_e, "E", x=-0.36, y=1.10)
+    add_panel_label(ax_e, "E", x=-0.12, y=1.10)
 
     ax_f = fig.add_subplot(bot_gs[1])
     retained = enc_df[enc_df.locus_id.str.contains("retained")]
@@ -1830,10 +1803,10 @@ def make_fig6() -> None:
     ax_f.set_ylim(0, ax_f.get_ylim()[1] * 1.9)
     ax_f.set_ylabel("Pooled SAT bases (%)")
     ax_f.set_xlabel("Divergence from SAT template (dJC)")
-    ax_f.set_title("Retained and native SAT", loc="left", fontsize=7.3)
+    ax_f.set_title("Retained and native SAT", loc="left", fontsize=7.3, pad=16)
     ax_f.legend(loc="upper right", fontsize=6, frameon=False)
     despine(ax_f)
-    add_panel_label(ax_f, "F", x=-0.18, y=1.05)
+    add_panel_label(ax_f, "F", x=-0.15, y=1.10)
 
     save_pub_figure(fig, MAIN_FIG_DIR / "Fig6_Soybean_Repositioning_and_FISH")
 

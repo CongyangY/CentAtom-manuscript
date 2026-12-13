@@ -21,6 +21,7 @@ import pandas as pd
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
+from soybean_chipseq import DATA as SOY_CHIP
 from style_utils import BENCHMARK_ROOT, channel_summary, CENTATOM_ROOT, GENE_DIST, MANUSCRIPT_ROOT, TABLE_DIR
 
 ANALYSES_ROOT = MANUSCRIPT_ROOT / "analyses"
@@ -348,8 +349,15 @@ def build_all_tables() -> list[tuple[str, str, str, str, list[tuple[str | None, 
         "Supplementary Table S9. Soybean pan-centromere repeat architecture across four 20-chromosome assemblies (80 centromeres) and evolutionary centromere repositioning loci.",
         "CentGm-like SAT: a cluster with a CentGm label or a period within 6 bp of 91.5, 183, 273, 366, 413, 444, 549, 642, 732, 824 or 915 bp. Probe hits count exact matches on both strands.",
         [
-            ("Part A. Exact probe hits versus CentGm-like SAT (period or family), total SAT and REP across native centromeres, retained paleocentromeres, and repositioned ENCs", soy_enc),
+            ("Part A. Original fixed windows and roles used for repeat composition. Empirical CENH3 boundaries are in D and E.", soy_enc),
             ("Part B. Complete 80-chromosome pan-soybean physical centromere repeat catalog", soy80),
+            ("Part C. CENH3 ChIP and input sequencing. Counts are read ends. Duplicate percentages use passing nuclear ends.",
+             pd.read_table(SOY_CHIP / "chipseq_alignment_qc.tsv")),
+            ("Part D. Chromosome-wide peaks (maximum 21-bin median ChIP/input at 10 kb) and empirical domains. Coordinates in bp, zero-based and half-open.",
+             pd.read_table(SOY_CHIP / "soybean_cenh3_empirical_domains.tsv")),
+            ("Part E. Empirical minus fixed boundaries (bp). Regional FE uses mean 10 kb CPM + 0.25 per library. Dense SAT bins contain ≥50% CentGm-like SAT within the comparison window.",
+             pd.read_table(SOY_CHIP / "soybean_cenh3_locus_contrasts.tsv")),
+            ("Part F. GSA FASTQ downloads and MD5 verification", pd.read_table(SOY_CHIP / "chipseq_download_receipts.tsv")),
         ],
     ))
 

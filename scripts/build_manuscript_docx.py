@@ -335,7 +335,7 @@ def build_supplementary_docx(md_path: Path, supp_docx_path: Path) -> None:
             "Supplementary Table S6 (*Arabidopsis* 40-chromosome pan-centromere summary); "
             "Supplementary Table S7 (gapless rice T2T 72-chromosome pan-centromere summary); "
             "Supplementary Table S8 (tetraploid wheat 168-centromere pan-centromere summary); and "
-            "Supplementary Table S9 (soybean 80-chromosome pan-centromere and repositioned ENC catalog).",
+            "Supplementary Table S9 (soybean repeat architecture, sequencing libraries and CENH3 enrichment across 60 chromosomes).",
             sz_half_pt=24,
         ),
     ]
@@ -354,7 +354,9 @@ def build_supplementary_docx(md_path: Path, supp_docx_path: Path) -> None:
             raise FileNotFoundError(f"Missing Supplementary Figure PNG: {png_path}")
         with Image.open(png_path) as im:
             w_px, h_px = im.size
-        scale = min(max_w_emu / w_px, max_h_emu / h_px)
+        # Keep the long S1 legend on the same page as its image.
+        height_limit = int(6.38 * 914400) if fig_key == "Supplementary Figure S1" else max_h_emu
+        scale = min(max_w_emu / w_px, height_limit / h_px)
         cx = int(round(w_px * scale))
         cy = int(round(h_px * scale))
         rel_id = f"rIdImg{idx}"

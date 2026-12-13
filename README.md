@@ -47,6 +47,48 @@ Start at `make_supp_tables.py` only if the revised summaries (including template
 
 Table S1 identifies run versions. The paper retains the recorded localization/peer benchmarks, the three eight-thread v0.7.0 cohorts, the v0.2.0 standard all-14 wheat analysis and the separate v0.5.0 sensitive 2A/6A panel. Table S8 separates the v1.2.0 comparison on the same archived atoms. Rerunning all stages with v1.2.0 is a new analysis, not a way to reproduce historical runtimes.
 
+### A.1. Soybean CENH3 tracks and repeat segments
+
+The plotting scripts in this checkout read `benchmarks/soybean_chipseq/` directly. The compressed window tracks contain CPM and ChIP/input ratios for eight accession–chromosome combinations at 5 and 10 kb. We normalized read ends independently for all deduplicated primary alignments and the subset with MAPQ ≥10, then added 0.25 CPM to each library before division. The repeat segments cover all eight windows using the archived soybean library with CentAtom v1.2.0. Table S9 uses the included receipts, alignment QC, 60 chromosome-wide peak measurements and eight locus contrasts. Path A needs no raw ChIP FASTQs or alignment indexes. It still uses the assemblies, CentAtom results and microscopy files listed above.
+
+To render only Fig. 6, Fig. S14 and the independent overview after setting the environment for A, run the following from this checkout.
+
+```sh
+PYTHONPATH="$PWD/scripts:$PYTHONPATH" python - <<'PY'
+from style_utils import configure_matplotlib
+from make_main_figures import make_fig6
+from make_supp_figures import make_figs14
+from soybean_chipseq import overview
+configure_matplotlib()
+make_fig6()
+make_figs14()
+overview()
+PY
+```
+
+The overview goes to `$CENTATOM_MANUSCRIPT_ROOT/analyses/soybean_pan20/chipseq/`. Positions refer to the indicated assembly. An empirical peak is the center of a 10 kb bin at the maximum 21-bin running median of ChIP/input. The domain joins bins at or above 2× across gaps ≤100 kb around that peak. The fixed windows in S9A retain their original coordinates. Differences from the ZH13 RefGen_V2 estimates include both reference and measurement differences.
+
+### A.2. Optional reconstruction from the six GSA runs
+
+Use the archived soybean_pan20 directory with `chroms/`, `raw_genomes/`, `build-lib/`, `soybean_loci.tsv` and `soybean_80chr_pangenome_summary.tsv`. This route additionally needs Python 3.11+, clang, minimap2 v2.31-r1302, curl with FTP support and the CentAtom environment. The GSA ChIP/input pairs are Wm82 CRR946851/CRR946852 ([CRA013491](https://ngdc.cncb.ac.cn/gsa/browse/CRA013491)), ZH13 CRR638210/CRR638243 and SoyC01 (C1) CRR638184/CRR638217 ([CRA009445](https://ngdc.cncb.ac.cn/gsa/browse/CRA009445), [Liu et al. 2023](https://doi.org/10.1073/pnas.2310177120)).
+
+```sh
+src="$PWD/scripts/soybean_chipseq"
+mkdir -p "$CENTATOM_MANUSCRIPT_ROOT/analyses/soybean_pan20/chipseq"
+(
+  set -e
+  cd "$CENTATOM_MANUSCRIPT_ROOT/analyses/soybean_pan20/chipseq"
+  python "$src/download.py"
+  python "$src/index.py"
+  bash "$src/align.sh"
+  python "$src/physical.py"
+  python "$src/tracks.py"
+  python "$src/domains.py"
+)
+```
+
+The index uses the 20 matching chromosome FASTAs plus all remaining assembly records and [soybean plastid](https://www.ncbi.nlm.nih.gov/nuccore/NC_007942.1) and [mitochondrial](https://www.ncbi.nlm.nih.gov/nuccore/NC_020455.1) decoys. Alignments stream to C without a SAM file. The counter requires ≥50 aligned base pairs and NM ≤10% of alignment columns including indels. It collapses duplicate same-chromosome pairs by ordered aligned 5′ coordinates and strands, and singletons by chromosome, aligned 5′ coordinate and strand. Passing ends on different chromosomes are processed separately. The MAPQ subset is taken after deduplication. The full 5 and 10 kb nuclear tracks and local 1 kb tracks are in `tracks/`. To plot newly calculated results in this checkout, replace the six corresponding files under `benchmarks/soybean_chipseq/` with the outputs in `chipseq/` before A.1.
+
 ## B. Run CentAtom v1.2.0 on assembly FASTAs
 
 Use a **fresh** working directory, not the archive in A. The downloader retrieves 7 Arabidopsis, 6 rice and 4 soybean assemblies from the URLs in `scripts/download_expanded_cohorts.py`; provide Col-CEN separately. `SoyC01` denotes `XuDouNo_1.gnm1`. Before running, supply:
@@ -87,4 +129,4 @@ Use **uncropped** FASTAs for the separate 28-wheat-chromosome discovery benchmar
 
 ## 中文说明
 
-路径 A 用已有分析和基准账本重建论文图表，需要保留原子、序列、参考区间和原始显微图；完整 Word 构建和校验另需两份作者 Markdown。路径 B 在新目录中运行 v1.2.0，分别处理三个完整染色体队列和小麦候选区间。新结果不可直接替换历史消融、耗时或旧版小麦统计。
+路径 A 用已有分析和基准账本重建论文图表，需要保留原子、序列、参考区间和原始显微图；完整 Word 构建和校验另需两份作者 Markdown。大豆实测信号窗口、覆盖整段的物理重复轨道与 S9 所需统计表已随附，路径 A 无需下载 FASTQ。路径 B 在新目录中运行 v1.2.0，分别处理三个完整染色体队列和小麦候选区间。新结果不可直接替换历史消融、耗时或旧版小麦统计。

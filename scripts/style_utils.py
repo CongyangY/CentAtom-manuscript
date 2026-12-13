@@ -13,10 +13,17 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.font_manager as fm
+import pandas as pd
 
-SCRIPT_DIR = Path(__file__).resolve().parent
-CENTATOM_ROOT = Path(os.environ.get("CENTATOM_ROOT", os.environ.get("CENTATOM_WORKSPACE", SCRIPT_DIR.parent)))
-MANUSCRIPT_ROOT = Path(os.environ.get("CENTATOM_WORKFLOW_ROOT", SCRIPT_DIR.parent))
+import csv
+from functools import lru_cache
+
+MANUSCRIPT_ROOT = Path(os.environ.get("CENTATOM_MANUSCRIPT_ROOT", Path(__file__).resolve().parents[1])).resolve()
+CENTATOM_ROOT = Path(os.environ.get("CENTATOM_ROOT", MANUSCRIPT_ROOT.parent)).resolve()
+BENCHMARK_ROOT = Path(os.environ.get("CENTATOM_BENCHMARK_ROOT", CENTATOM_ROOT / "benchmarks")).resolve()
+COLCEN_SOURCE = Path(os.environ.get("CENTATOM_COLCEN_SOURCE", CENTATOM_ROOT.parent / "benchmark/v1/p0/public_templates/source"))
+GENE_DIST = Path(os.environ.get("CENTATOM_GENE_DIST", CENTATOM_ROOT.parent / "benchmark/v9_ot_relaunch/stage0_data/gene_lineage_gold.npz"))
+ANALYSES_ROOT = MANUSCRIPT_ROOT / "analyses"
 MAIN_FIG_DIR = MANUSCRIPT_ROOT / "figures" / "main"
 SUPP_FIG_DIR = MANUSCRIPT_ROOT / "figures" / "supplementary"
 TABLE_DIR = MANUSCRIPT_ROOT / "tables"
@@ -26,10 +33,6 @@ ARIAL_PATHS = [
     "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
     "/System/Library/Fonts/Supplemental/Arial Italic.ttf",
     "/System/Library/Fonts/Supplemental/Arial Bold Italic.ttf",
-    "/usr/share/fonts/truetype/msttcorefonts/Arial.ttf",
-    "/usr/share/fonts/truetype/msttcorefonts/Arial_Bold.ttf",
-    "/usr/share/fonts/truetype/msttcorefonts/Arial_Italic.ttf",
-    "/usr/share/fonts/truetype/msttcorefonts/Arial_Bold_Italic.ttf",
 ]
 
 PALETTE = {
@@ -82,6 +85,49 @@ TOOL_COLORS = {
 }
 
 
+def input_fasta(value: str) -> Path:
+    if Path(value).name == "Col-CEN_v1.2.fasta.gz":
+        return COLCEN_SOURCE / Path(value).name
+    for marker, base in (("analyses", ANALYSES_ROOT), ("examples", CENTATOM_ROOT / "examples"),
+                         ("benchmark", CENTATOM_ROOT.parent / "benchmark"), ("benchmarks", BENCHMARK_ROOT)):
+        parts = Path(value).parts
+        if marker in parts:
+            return base.joinpath(*parts[parts.index(marker) + 1:])
+    return CENTATOM_ROOT / value
+
+
+@lru_cache(maxsize=None)
+def template_families(work):
+    if work.name == "chr9_guided":
+        work = work.parent
+    if work.name not in {"arabidopsis_pan5", "rice_pan12"}:
+        return {}
+    with (work / "template_evidence.tsv").open() as stream:
+        return {row["lib_id"]: row["family"] for row in csv.DictReader(stream, delimiter="\t")}
+
+
+def wheat_cluster_labels(panel):
+    metadata = pd.read_table(panel / "build-lib/centatom_lib_meta.tsv").fillna({"known_family": ""})
+    names = {"RLG_famc8.3": "Cereba", "RLG_famc8.2": "Quinta", "RLG_famc9.2": "Daniela"}
+    labels = {}
+    for cluster, rows in metadata.groupby("cluster"):
+        families = rows.known_family.unique()
+        label = names.get(families[0]) if len(families) == 1 else None
+        labels[cluster] = f"{label or rows.channel.iloc[0]} {cluster.split('_')[-1]}"
+    return labels
+
+
+def channel_summary(validation):
+    rows = validation[validation.version == "0.5.0"].copy()
+    rows.loc[rows.family.str.startswith("CentGm"), "family"] = "CentGm"
+    summary = rows.groupby(["example", "family", "mode"], as_index=False)[["sat_bp", "rep_bp", "evaluated_bp"]].sum()
+    sat_expected = summary.family.isin(["CentGm", "α-satellite active HOR", "CentO"])
+    expected = summary.sat_bp.where(sat_expected, summary.rep_bp)
+    summary["assigned_concordance"] = expected / (summary.sat_bp + summary.rep_bp)
+    summary["region_recall"] = (expected / summary.evaluated_bp).mask(summary["mode"] != "primary")
+    return summary
+
+
 def configure_matplotlib() -> None:
     """Configure Matplotlib for editable Arial vector output compatible with Adobe Illustrator."""
     for fpath in ARIAL_PATHS:
@@ -90,7 +136,7 @@ def configure_matplotlib() -> None:
 
     plt.rcParams.update({
         "font.family": "sans-serif",
-        "font.sans-serif": ["Arial", "Liberation Sans", "DejaVu Sans"],
+        "font.sans-serif": ["Arial"],
         "pdf.fonttype": 42,
         "ps.fonttype": 42,
         "svg.fonttype": "none",
@@ -156,7 +202,7 @@ def validate_svg_file(svg_path: Path) -> None:
 
             m_font = re.search(r"font-family:\s*([^;]+)", style)
             font_val = m_font.group(1) if m_font else font_attr
-            if font_val and not any(f in font_val for f in ("Arial", "Liberation Sans", "DejaVu Sans")):
+            if font_val and "Arial" not in font_val:
                 bad_fonts.append((font_val, "".join(elem.itertext())[:40]))
 
             m_size = re.search(r"font-size:\s*([0-9.]+)px", style)

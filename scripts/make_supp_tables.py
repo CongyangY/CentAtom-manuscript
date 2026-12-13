@@ -8,6 +8,8 @@ Strict formatting contract:
 
 from __future__ import annotations
 
+import json
+import re
 import sys
 from pathlib import Path
 
@@ -19,7 +21,7 @@ import pandas as pd
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
-from style_utils import CENTATOM_ROOT, MANUSCRIPT_ROOT, TABLE_DIR
+from style_utils import BENCHMARK_ROOT, channel_summary, CENTATOM_ROOT, GENE_DIST, MANUSCRIPT_ROOT, TABLE_DIR
 
 ANALYSES_ROOT = MANUSCRIPT_ROOT / "analyses"
 
@@ -33,12 +35,15 @@ BORDER_BOTTOM = Border(bottom=THIN_SIDE)
 def _format_cell_value(val):
     if pd.isna(val):
         return ""
+    if isinstance(val, str):
+        relative = re.sub(r"/(?:Volumes|Users)/[^\s]+?/RepeatOT/", "", val)
+        return relative.replace("<WORKSPACE_ROOT>/", "").replace("CentAtom/manuscript_gr/", "")
     if isinstance(val, (int,)):
         return int(val)
     if isinstance(val, float):
         if abs(val - round(val)) < 1e-9 and abs(val) > 100:
             return int(round(val))
-        return round(float(val), 4)
+        return float(val)
     return val
 
 
@@ -101,15 +106,41 @@ def build_all_tables() -> list[tuple[str, str, str, str, list[tuple[str | None, 
     tables = []
 
     # Table S1: Genome assemblies, SHA256 receipts, and reference annotations
-    panel27 = pd.read_csv(CENTATOM_ROOT / "benchmarks/peer_benchmark/panel.tsv", sep="\t")
-    uncropped_rc = pd.read_csv(CENTATOM_ROOT / "benchmarks/peer_benchmark/uncropped/input_receipts.tsv", sep="\t")
+    panel27 = pd.read_csv(BENCHMARK_ROOT / "peer_benchmark/panel.tsv", sep="\t")
+    uncropped_rc = pd.read_csv(BENCHMARK_ROOT / "peer_benchmark/uncropped/input_receipts.tsv", sep="\t")
     exp_rc = pd.read_csv(ANALYSES_ROOT / "download_receipts_expanded.tsv", sep="\t")
+    exp_rc["local_path"] = exp_rc.local_path.map(lambda path: "analyses/" + path.split("analyses/")[-1])
     wheat_all14 = pd.read_csv(CENTATOM_ROOT / "examples/wheat_12acc_all14/input_manifest.tsv", sep="\t")
     wheat_summary = (
         wheat_all14.groupby("sample", sort=False)
-        .agg(chromosomes=("chrom", "count"), source_fasta=("fasta_path", "first"))
+        .agg(intervals=("chrom", "count"))
         .reset_index()
     )
+    wheat_reference = pd.read_table(GENE_DIST.with_name("centromere_metadata.tsv"))
+    wheat_summary = wheat_summary.merge(wheat_reference[["sample", "subspecies", "domestication_group"]].drop_duplicates(),
+                                        on="sample", how="left", validate="one_to_one")
+    zenodo = {"IG77365", "IG99236", "NU01954", "PI330553", "XM000834", "XM001097"}
+    wheat_summary["assembly"] = "Bian et al. (2026), doi:10.1038/s41588-026-02678-9; v1.1"
+    wheat_summary["source"] = [f"https://zenodo.org/api/records/18466338/files/{sample}.genome.fa.gz/content"
+                               if sample in zenodo else f"http://omicsplant.cn/TetraploidWheatPangenomeDBs/downloads/{sample}/{sample}_v1.1.fa.gz"
+                               for sample in wheat_summary["sample"]]
+    wheat_summary = wheat_summary.rename(columns={"sample": "accession"})
+    exp_rc.loc[exp_rc["sample"] == "SoyC01", "assembly_note"] = "SoyC01 is the analysis alias for XuDouNo_1.gnm1 (SoyBase)."
+    versions = pd.DataFrame([
+        ("Col-0", "Col-CEN_v1.2.fasta.gz", "Assembly version; separate from software release"),
+        ("S2", "0.5.0", "Channel validation; wheat modes separated"),
+        ("S3–S5", "Historical", "See ablation method labels and peer ledgers; not timed again with v1.2.0"),
+        ("S6, S7, S9", "See Part F", "Manuscript cohorts used v0.7.0; times include stages 1–4 and plotting"),
+        ("S8, all 14", "0.2.0", "Archived standard calls and comparison; 168 prelocalized intervals"),
+        ("S8, 2A/6A", "0.5.0", "Separate sensitive library and assignments"),
+        ("Reanalysis", "1.2.0", "Nipponbare expanded windows, Chr9 guided check and wheat compare on archived atoms; template alignments use minimap2"),
+    ], columns=["dataset", "version_or_file", "scope"])
+    timings = []
+    for cohort in ("arabidopsis_pan5", "rice_pan12", "soybean_pan20"):
+        run = json.loads((ANALYSES_ROOT / cohort / "run_manifest.json").read_text())
+        timings.append(dict(cohort=cohort, version=run["version"], chromosomes=run["n_cores"],
+                            threads=run["parameters"]["threads"], total_seconds=run["total_seconds"],
+                            **run["stage_seconds"]))
     tables.append((
         "Table S1",
         "Table_S1_Datasets_and_References.xlsx",
@@ -119,7 +150,9 @@ def build_all_tables() -> list[tuple[str, str, str, str, list[tuple[str | None, 
             ("Part A. Expanded pangenome assembly SHA256 verification receipts (Arabidopsis, Rice T2T, and Soybean)", exp_rc),
             ("Part B. Shared 27-sequence peer benchmark panel and SHA256 receipts", panel27),
             ("Part C. Uncropped full-length chromosome verification receipts (CHM13 chrX and Kronos 2A)", uncropped_rc),
-            ("Part D. Tetraploid wheat 12-accession pan-centromere input summary (168 chromosomes)", wheat_summary),
+            ("Part D. Tetraploid wheat 12-accession pan-centromere input summary (168 prelocalized intervals, reference ±5 Mb)", wheat_summary),
+            ("Part E. Assembly and analysis versions", versions),
+            ("Part F. Expanded run times in seconds from the three cohort manifests; total includes plotting", pd.DataFrame(timings)),
         ],
     ))
 
@@ -131,27 +164,34 @@ def build_all_tables() -> list[tuple[str, str, str, str, list[tuple[str | None, 
         "Table S2",
         "Table_S2_CrossSpecies_Composition_and_Gradients.xlsx",
         "Supplementary Table S2. Cross-species centromere repeat composition, template divergence gradients, and independent repeat-family channel validation.",
-        "Channel validation compares unsupervised SAT and REP assignments against curated reference repeat intervals.",
+        "Assigned concordance excludes unassigned bases. Region recall includes them where independent spans exist.",
         [
             ("Part A. Cohort-level centromere architecture and center-edge dJC contrast", cs),
-            ("Part B. Independent homology and GFF overlap validation", cv5),
+            ("Part B. Reference overlaps and wheat family-labelled assignments", cv5),
+            ("Part C. Expected channel / assigned bases and / evaluated bases; wheat family labels do not measure recall", channel_summary(cv)),
+            ("Part D. Wheat assigned fractions of whole cores by mode", pd.read_table(CENTATOM_ROOT / "examples/wheat_12acc_2A_6A/coverage_comparison.tsv")),
         ],
     ))
 
     # Table S3: Localization ablation (173 panel) & 42 uncropped chromosomes (cited in Result 1 with Fig. S2 and Result 2 with Fig. S4)
-    bs = pd.read_csv(CENTATOM_ROOT / "benchmarks/localization_benchmark/benchmark_summary.tsv", sep="\t")
+    bs = pd.read_csv(BENCHMARK_ROOT / "localization_benchmark/benchmark_summary.tsv", sep="\t")
     bs_all = bs[bs["chrom"] == "ALL"][[
         "dataset", "method", "n_centromeres", "n_called", "AUROC", "AUPRC",
         "FPR_at_90_TPR", "Point_Biserial_r", "Spearman_rho", "IoU",
         "Rel_Boundary_Error_pct", "Frac_le_5pct", "Frac_le_10pct", "Peak_in_Truth_rate", "Runtime_sec",
     ]]
-    wc42 = pd.read_csv(CENTATOM_ROOT / "benchmarks/whole_chrom_benchmark/whole_chromosome_per_sequence.tsv", sep="\t")
+    wc42 = pd.read_csv(BENCHMARK_ROOT / "whole_chrom_benchmark/whole_chromosome_per_sequence.tsv", sep="\t")
     wc42_cols = [
         "species", "sample", "chrom", "split", "length_bp", "truth_start0", "truth_end0",
         "coarse_locator", "selected_mode", "refined_start0", "refined_end0",
         "stage1_peak_in_truth", "candidate_contains_truth", "peak_in_truth",
         "final_iou", "relative_boundary_error_pct", "runtime_sec",
     ]
+    metrics = pd.read_table(BENCHMARK_ROOT / "localization_benchmark/per_centromere_metrics.tsv")
+    held = metrics[metrics.dataset == "Wheat_HELD_OUT"].set_index(["sample", "chrom"])
+    pair = pd.concat([held.loc[held.method == f"CentAtom_v{version}_auto", ["IoU", "selected_mode"]].add_suffix("_" + version)
+                      for version in ("0.4", "0.7")], axis=1)
+    switched = pair[pair["selected_mode_0.4"] != pair["selected_mode_0.7"]].reset_index()
     tables.append((
         "Table S3",
         "Table_S3_Localization_Ablation_173_and_42Panel.xlsx",
@@ -160,11 +200,12 @@ def build_all_tables() -> list[tuple[str, str, str, str, list[tuple[str | None, 
         [
             ("Part A. 173-sequence localization ablation summary (CentAtom versions and single-signal baselines)", bs_all),
             ("Part B. 42 complete uncropped chromosome localization metrics", wc42[wc42_cols]),
+            ("Part C. Held-out wheat calls with a mode change", switched),
         ],
     ))
 
     # Table S4: Uncropped whole-chromosome 6-tool benchmark (cited in Result 2 with Fig. 2)
-    wc_peer = pd.read_csv(CENTATOM_ROOT / "benchmarks/peer_benchmark/whole_chrom_peer_per_sequence.tsv", sep="\t")
+    wc_peer = pd.read_csv(BENCHMARK_ROOT / "peer_benchmark/whole_chrom_peer_per_sequence.tsv", sep="\t")
     wc_peer_cols = [
         "Tool", "Species", "Sequence_ID", "Input_Context", "Sequence_bp", "Truth",
         "Truth_Start0", "Truth_End0", "Run_Status", "Accuracy_Status",
@@ -172,14 +213,14 @@ def build_all_tables() -> list[tuple[str, str, str, str, list[tuple[str | None, 
         "Truth_Recall", "Precision", "F1_bp", "Best_Candidate_IoU", "Candidate_Union_IoU",
         "Wall_Time_sec", "CPU_User_Sys_sec", "Peak_RSS_MB", "Sec_per_100Mb",
     ]
-    wc_paired = pd.read_csv(CENTATOM_ROOT / "benchmarks/peer_benchmark/whole_chrom_peer_paired.tsv", sep="\t")
+    wc_paired = pd.read_csv(BENCHMARK_ROOT / "peer_benchmark/whole_chrom_peer_paired.tsv", sep="\t")
     wc_paired_cols = [
         "Tool", "Species", "Whole_ID", "Crop_Sequence_bp", "Whole_Sequence_bp",
         "Crop_Run_Status", "Whole_Run_Status", "Crop_IoU", "Whole_IoU", "Delta_IoU",
         "Crop_Candidates", "Whole_Candidates", "Crop_Wall_Time_sec", "Whole_Wall_Time_sec",
         "Crop_Peak_RSS_MB", "Whole_Peak_RSS_MB",
     ]
-    wc_timing = pd.read_csv(CENTATOM_ROOT / "benchmarks/peer_benchmark/whole_chrom_peer_timing.tsv", sep="\t")
+    wc_timing = pd.read_csv(BENCHMARK_ROOT / "peer_benchmark/whole_chrom_peer_timing.tsv", sep="\t")
     wc_timing_cols = [
         "Tool", "Species", "Sequence_ID", "Input_bp", "Status",
         "Wall_Time_sec", "CPU_User_Sys_sec", "Peak_RSS_MB", "Sec_per_100Mb",
@@ -198,26 +239,26 @@ def build_all_tables() -> list[tuple[str, str, str, str, list[tuple[str | None, 
     ))
 
     # Table S5: Shared 27-sequence peer panel + controlled & multi-worker timing (cited in Result 2 with Supplementary Fig. S3)
-    ps27 = pd.read_csv(CENTATOM_ROOT / "benchmarks/peer_benchmark/peer_benchmark_per_sequence.tsv", sep="\t")
+    ps27 = pd.read_csv(BENCHMARK_ROOT / "peer_benchmark/peer_benchmark_per_sequence.tsv", sep="\t")
     ps27_cols = [
         "Tool", "Species", "Sequence_ID", "Sample", "Chromosome", "Sequence_bp",
         "Truth", "Truth_Start0", "Truth_End0", "Run_Status", "Call_Type",
         "Called_Start0", "Called_End0", "Candidates", "IoU", "Rel_Boundary_Error_pct",
         "Best_Candidate_IoU", "Candidate_Union_IoU",
     ]
-    ps27_sum = pd.read_csv(CENTATOM_ROOT / "benchmarks/peer_benchmark/peer_benchmark_summary.tsv", sep="\t")
+    ps27_sum = pd.read_csv(BENCHMARK_ROOT / "peer_benchmark/peer_benchmark_summary.tsv", sep="\t")
     ps27_sum_cols = [
         "Truth_Group", "Tool", "N_panel", "N_completed", "N_interval", "N_point",
         "Call_Rate", "Mean_IoU", "Median_IoU", "Mean_Rel_Boundary_Error_pct",
         "Mean_Best_Candidate_IoU", "Mean_Candidate_Union_IoU",
     ]
-    ct = pd.read_csv(CENTATOM_ROOT / "benchmarks/peer_benchmark/controlled_timing.tsv", sep="\t")
+    ct = pd.read_csv(BENCHMARK_ROOT / "peer_benchmark/controlled_timing.tsv", sep="\t")
     ct_cols = [
         "Tool", "Species", "Sequence_ID", "Input_bp", "Status",
         "Wall_Time_sec", "CPU_User_Sys_sec", "Peak_RSS_MB", "Sec_per_100Mb",
         "Threads_Configured", "Tool_Version", "Timeout_sec",
     ]
-    mw_rt = pd.read_csv(CENTATOM_ROOT / "benchmarks/peer_benchmark/peer_benchmark_runtimes.tsv", sep="\t")
+    mw_rt = pd.read_csv(BENCHMARK_ROOT / "peer_benchmark/peer_benchmark_runtimes.tsv", sep="\t")
     tables.append((
         "Table S5",
         "Table_S5_Shared27_Peer_Panel_and_Provenance.xlsx",
@@ -241,16 +282,18 @@ def build_all_tables() -> list[tuple[str, str, str, str, list[tuple[str | None, 
         "Supplementary Table S6. Expanded Arabidopsis pan-centromere metrics across eight diverse accessions and all five chromosomes (40 centromeres).",
         "Accessions: Col-0, Ler-0, BARA-C-5, IP-Cat-0, Cvi-0, Tanz-1, Rabacal-1, and BANI-C-12 across Chr1–Chr5.",
         [
-            ("Part A. 40-chromosome localization, CEN178 recall, 5S rDNA shoulder, and ATHILA base-pair capture", ara40),
+            ("Part A. 40-chromosome localization, published-domain interval and atom recall, 5S rDNA shoulder, and ATHILA base-pair capture", ara40),
             ("Part B. CEN4 left-versus-right CEN178 subfamily bipartition and 5S rDNA mass across eight accessions", ara_bip),
-            ("Part C. Channel-resolved center minus edge divergence (dJC) across Chr1–Chr5", ara_sp),
+            ("Part C. CEN178-like SAT and ATHILA-homologous REP center minus edge divergence (dJC) across Chr1–Chr5", ara_sp),
+            ("Part D. Template evidence: direct ATHILA matches, 5S-supported clusters and period-defined CEN178-like SAT", pd.read_table(ANALYSES_ROOT / "arabidopsis_pan5/template_evidence.tsv")),
+            ("Part E. Published intervals used for recall", pd.read_table(ANALYSES_ROOT / "arabidopsis_pan5/domain_intervals.tsv")),
         ],
     ))
 
     # Table S7 (Result 4): Expanded 6-Accession x 12-Chromosome Gapless Rice T2T Pangenome (72 centromeres)
     rice_dt = pd.read_csv(ANALYSES_ROOT / "rice_pan12/nipponbare_12chr_dual_truth.tsv", sep="\t")
     rice_72 = pd.read_csv(ANALYSES_ROOT / "rice_pan12/rice_72chr_pangenome_summary.tsv", sep="\t")
-    rice_c9 = pd.read_csv(ANALYSES_ROOT / "rice_pan12/chr9_guided/atomize/atomize_summary.tsv", sep="\t")
+    rice_c9 = pd.read_csv(ANALYSES_ROOT / "rice_pan12/guided_summary.tsv", sep="\t")
     tables.append((
         "Table S7",
         "Table_S7_Rice_72Chr_T2T_Pangenome.xlsx",
@@ -259,7 +302,8 @@ def build_all_tables() -> list[tuple[str, str, str, str, list[tuple[str | None, 
         [
             ("Part A. All 12 Nipponbare chromosomes evaluated against published CentO arrays and CENH3 ChIP-seq domains", rice_dt),
             ("Part B. Complete 72-chromosome pan-rice repeat decomposition summary", rice_72),
-            ("Part C. Synteny-guided CEN9 repeat decomposition excluding the terminal 45S rDNA NOR on Nipponbare and ZS97", rice_c9),
+            ("Part C. Separately guided CEN9 repeat decomposition excluding the terminal 45S rDNA NOR on Nipponbare and ZS97", rice_c9),
+            ("Part D. Template evidence; CentO requires SAT and CRR requires REP. Other includes unresolved and off-channel hits", pd.read_table(ANALYSES_ROOT / "rice_pan12/template_evidence.tsv")),
         ],
     ))
 
@@ -268,6 +312,16 @@ def build_all_tables() -> list[tuple[str, str, str, str, list[tuple[str | None, 
     w_mantel = pd.read_csv(CENTATOM_ROOT / "examples/wheat_12acc_all14/all14_pangenome_mantel.tsv", sep="\t")
     w_grp = pd.read_csv(CENTATOM_ROOT / "examples/wheat_12acc_all14/domestication_group_turnover.tsv", sep="\t")
     w_core = pd.read_csv(CENTATOM_ROOT / "examples/wheat_12acc_all14/all14_core_summary.tsv", sep="\t")
+    genome = wheat_reference[["sample", "chrom", "core_start0", "core_end0"]].rename(
+        columns={"core_start0": "genomic_truth_start0", "core_end0": "genomic_truth_end0"})
+    w_core = w_core.merge(genome, on=["sample", "chrom"], how="left", validate="one_to_one")
+    w_core["window_genomic_start0"] = w_core.genomic_truth_start0 - w_core.truth_start0
+    w_core["window_genomic_end0"] = w_core.genomic_truth_end0 + 5_000_000
+    w_core["genomic_refined_start0"] = w_core.window_genomic_start0 + w_core.refined_start0
+    w_core["genomic_refined_end0"] = w_core.window_genomic_start0 + w_core.refined_end0
+    wheat = ANALYSES_ROOT / "wheat_pan14_summaries"
+    w_chr = w_chr.merge(pd.read_table(wheat / "unit_l1_mantel.tsv")[["chrom", "mantel_q", "spearman_q"]].rename(
+        columns={"mantel_q": "div_hist_unit_l1_mantel_q", "spearman_q": "div_hist_unit_l1_spearman_q"}), on="chrom")
     tables.append((
         "Table S8",
         "Table_S8_Wheat_168_Pangenome_Centromeres.xlsx",
@@ -277,20 +331,24 @@ def build_all_tables() -> list[tuple[str, str, str, str, list[tuple[str | None, 
             ("Part A. Whole-pangenome equal-weight Mantel correlation against nuclear gene genealogy", w_mantel),
             ("Part B. Domestication group repeat turnover relative to wild emmer reference panel", w_grp),
             ("Part C. Per-chromosome localization, repeat composition, and Mantel coupling (n = 12 per chromosome)", w_chr),
-            ("Part D. Complete 168-core physical localization and turnover catalog", w_core),
+            ("Part D. 168 local calls and turnover; genomic columns use original chromosome coordinates (zero-based, half-open)", w_core),
+            ("Part E. Unit-normalized L1, archived; BH q across 14 chromosomes separately for Pearson and Spearman", pd.read_table(wheat / "unit_l1_mantel.tsv")),
+            ("Part F. CentAtom v1.2.0 comparison of archived all-14 atoms", pd.read_table(wheat / "v120_unit_l1_mantel.tsv")),
+            ("Part G. CentAtom v1.2.0 unmatched mass (Mb) vs wild mean; Cereba requires unanimous cluster labels", pd.read_table(wheat / "v120_flows.tsv")),
+            ("Part H. Separate 2A/6A sensitive panel", pd.read_table(CENTATOM_ROOT / "examples/wheat_12acc_2A_6A/atomize/atomize_summary.tsv").drop(columns="fasta_path")),
         ],
     ))
 
     # Table S9 (Result 6): Expanded 4-Accession x 20-Chromosome Soybean Pan-Centromere (80 centromeres) & ENC Loci
     soy80 = pd.read_csv(ANALYSES_ROOT / "soybean_pan20/soybean_80chr_pangenome_summary.tsv", sep="\t")
-    soy_enc = pd.read_csv(ANALYSES_ROOT / "soybean_pan20/enc_vs_retained_summary.tsv", sep="\t")
+    soy_enc = pd.read_csv(ANALYSES_ROOT / "soybean_pan20/soybean_loci.tsv", sep="\t")
     tables.append((
         "Table S9",
         "Table_S9_Soybean_80Chr_and_Repositioned_ENCs.xlsx",
         "Supplementary Table S9. Soybean pan-centromere repeat architecture across four 20-chromosome assemblies (80 centromeres) and evolutionary centromere repositioning loci.",
-        "Assemblies: ZH13, Wm82, SoyC01, and Jack across Chr01–Chr20, plus 13 native, repositioned ENC, and retained paleocentromere intervals.",
+        "CentGm-like SAT: a cluster with a CentGm label or a period within 6 bp of 91.5, 183, 273, 366, 413, 444, 549, 642, 732, 824 or 915 bp. Probe hits count exact matches on both strands.",
         [
-            ("Part A. Sequence composition, divergence, and CentGm FISH probe occurrences across native centromeres, retained paleocentromeres, and repositioned ENCs", soy_enc),
+            ("Part A. Exact probe hits versus CentGm-like SAT (period or family), total SAT and REP across native centromeres, retained paleocentromeres, and repositioned ENCs", soy_enc),
             ("Part B. Complete 80-chromosome pan-soybean physical centromere repeat catalog", soy80),
         ],
     ))
@@ -300,10 +358,6 @@ def build_all_tables() -> list[tuple[str, str, str, str, list[tuple[str | None, 
 
 def main() -> None:
     TABLE_DIR.mkdir(parents=True, exist_ok=True)
-    # Remove obsolete Table_S* workbooks before writing clean S1-S9 set
-    for old_f in TABLE_DIR.glob("*.xlsx"):
-        old_f.unlink()
-
     tables = build_all_tables()
 
     combined_wb = openpyxl.Workbook()

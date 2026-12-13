@@ -4,26 +4,22 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter, defaultdict
-import csv
-import gzip
-import json
 import os
-import shutil
 import subprocess
-import sys
+from tempfile import TemporaryDirectory
 from pathlib import Path
 
 import numpy as np
 import openpyxl
 import pandas as pd
 
-SCRIPT_DIR = Path(__file__).resolve().parent
-CENTATOM_ROOT = Path(os.environ.get("CENTATOM_ROOT", os.environ.get("CENTATOM_WORKSPACE", SCRIPT_DIR.parent)))
-WORKFLOW_ROOT = Path(os.environ.get("CENTATOM_WORKFLOW_ROOT", SCRIPT_DIR.parent))
-ANALYSES_ROOT = WORKFLOW_ROOT / "analyses"
-MINIMAP2 = Path(shutil.which(os.environ.get("MINIMAP2", "minimap2")) or "minimap2")
-sys.path.insert(0, str(CENTATOM_ROOT))
-sys.path.insert(0, str(SCRIPT_DIR))
+from centatom.atomize import atomize_sources
+from centatom.io_utils import SequenceSource, read_fasta, write_fasta
+from centatom.compare import _mantel, compare_atoms
+from scipy.stats import false_discovery_control
+from style_utils import ANALYSES_ROOT, CENTATOM_ROOT, GENE_DIST
+
+MINIMAP2 = os.environ.get("MINIMAP2", "minimap2")
 
 
 def _intersection(s1: int, e1: int, s2: int, e2: int) -> int:
@@ -40,6 +36,27 @@ def _union_intervals(ivs: list[tuple[int, int]]) -> list[tuple[int, int]]:
     return out
 
 
+def _hits(target, query, kmer, window, chain, score, minimum, identity, coverage, reverse=False):
+    options = [MINIMAP2, "-x", "asm20", "-k", str(kmer), "-w", str(window), "-m", str(chain),
+               "-s", str(score), "-c", "-t", "4", *(["-P"] if reverse else ["-N", "20"])]
+    result = subprocess.run([*options, target, query], stdout=subprocess.PIPE, text=True, check=True)
+    hits = {}
+    for line in result.stdout.splitlines():
+        name, length, start, end, strand, ref, _, _, _, matches, block, *_ = line.split("\t")
+        aligned = int(matches)
+        fraction = (int(end) - int(start)) / int(length)
+        observed = aligned / int(block)
+        if aligned < minimum or observed < identity or fraction < coverage:
+            continue
+        template, evidence = (ref, name) if reverse else (name, ref)
+        if template not in hits or aligned > hits[template]["matches"]:
+            hits[template] = dict(reference=evidence, matches=aligned, identity=observed,
+                                  query_coverage=fraction, strand=strand)
+    return hits
+
+
+
+
 # ==============================================================================
 # 1. ARABIDOPSIS 8-ACCESSION x 5-CHROMOSOME (40 CENTROMERES)
 # ==============================================================================
@@ -48,82 +65,33 @@ def summarize_arabidopsis() -> None:
     lib_fa = work / "build-lib/centatom_lib.fa"
     lib_meta_p = work / "build-lib/centatom_lib_meta.tsv"
     ev_src = CENTATOM_ROOT / "examples/arabidopsis_pangenome/evidence"
-
-    # 1a. Audit post-hoc labels cleanly:
-    # - REP templates >= 50% covered by ColCEN_ATHILA -> ATHILA
-    # - SAT templates >= 60% covered by 5S rDNA -> 5S_rDNA
-    # - Remaining SAT templates with 155..200 / 335..380 / 515..565 bp period -> CEN178
-    ath_paf = work / "athila_audit.paf"
-    with ath_paf.open("w", encoding="utf-8") as fh:
-        subprocess.run(
-            [str(MINIMAP2), "-x", "asm20", "-k", "11", "-w", "5", "-m", "30", "-s", "40", "-c", "-t", "4",
-             str(ev_src / "ColCEN_ATHILA.fa"), str(lib_fa)],
-            stdout=fh, check=True,
-        )
-    ath_broad: dict[str, float] = {}
-    for line in ath_paf.read_text(encoding="utf-8").splitlines():
-        cols = line.split("\t")
-        qid, qlen, qs, qe = cols[0], int(cols[1]), int(cols[2]), int(cols[3])
-        matches, block = int(cols[9]), int(cols[10])
-        ident = matches / max(block, 1)
-        cov = (qe - qs) / max(qlen, 1)
-        if matches >= 150 and ident >= 0.70 and cov >= 0.50:
-            ath_broad[qid] = max(ath_broad.get(qid, 0.0), ident)
-
-    r5_fa = work / "r5_only.fa"
-    with r5_fa.open("w", encoding="utf-8") as out_fh:
-        for r5 in ("AF330825.1", "AF330884.1", "AF335777.1"):
-            out_fh.write((ev_src / f"{r5}.fa").read_text(encoding="utf-8").rstrip() + "\n")
-    r5_paf = work / "r5_audit.paf"
-    with r5_paf.open("w", encoding="utf-8") as fh:
-        subprocess.run(
-            [str(MINIMAP2), "-x", "asm20", "-k", "11", "-w", "4", "-s", "60", "-m", "40", "-c", "-P", "-t", "4",
-             str(lib_fa), str(r5_fa)],
-            stdout=fh, check=True,
-        )
-    r5_templates: dict[str, float] = {}
-    for line in r5_paf.read_text(encoding="utf-8").splitlines():
-        cols = line.split("\t")
-        qlen, qs, qe = int(cols[1]), int(cols[2]), int(cols[3])
-        tid = cols[5]
-        matches, block = int(cols[9]), int(cols[10])
-        ident = matches / max(block, 1)
-        cov = (qe - qs) / max(qlen, 1)
-        if matches >= 160 and ident >= 0.80 and cov >= 0.60:
-            r5_templates[tid] = max(r5_templates.get(tid, 0.0), ident)
-
+    with TemporaryDirectory() as scratch:
+        scratch = Path(scratch)
+        r5_fa = scratch / "5s.fa"
+        write_fasta((record for accession in ("AF330825.1", "AF330884.1", "AF335777.1")
+                     for record in read_fasta(ev_src / f"{accession}.fa")), r5_fa)
+        ath_broad = _hits(ev_src / "ColCEN_ATHILA.fa", lib_fa, 11, 5, 30, 40, 150, 0.70, 0.50)
+        r5_templates = _hits(lib_fa, r5_fa, 11, 4, 40, 60, 160, 0.80, 0.60, reverse=True)
     lib_df = pd.read_csv(lib_meta_p, sep="\t")
-    r5_clusters = set(lib_df[lib_df["lib_id"].isin(r5_templates)]["cluster"].astype(str))
-    clean_fam: dict[str, str] = {}
-    new_fams, new_idents = [], []
-    for _, row in lib_df.iterrows():
-        lid = str(row["lib_id"])
-        ch = str(row["channel"])
-        cl = str(row["cluster"])
-        if ch == "REP":
-            if lid in ath_broad:
-                fam, ident = "ATHILA", round(ath_broad[lid], 6)
-            else:
-                fam, ident = "", ""
-        else:
-            if lid in r5_templates or cl in r5_clusters:
-                fam, ident = "5S_rDNA", round(r5_templates.get(lid, 0.85), 6)
-            else:
-                fam, ident = "CEN178", ""
-        clean_fam[lid] = fam
-        new_fams.append(fam)
-        new_idents.append(ident)
-
-    lib_df["known_family"] = new_fams
-    lib_df["known_identity"] = new_idents
-    lib_df.to_csv(lib_meta_p, sep="\t", index=False)
-
-    # Update atoms TSVs with clean post-hoc family strings
-    for gz_p in sorted((work / "atomize/atoms").glob("*.atoms.tsv.gz")):
-        adf = pd.read_csv(gz_p, sep="\t")
-        if len(adf):
-            adf["known_family"] = adf["lib_id"].map(clean_fam).fillna("")
-        adf.to_csv(gz_p, sep="\t", index=False, compression="gzip")
+    sat = lib_df[lib_df.channel == "SAT"]
+    r5_clusters = set(sat[sat.lib_id.isin(r5_templates)].cluster)
+    periods = sat.period_bp
+    cen_clusters = set(sat[periods.between(155, 200) | periods.between(335, 380) | periods.between(515, 565)].cluster)
+    clean_fam = {}
+    annotation = []
+    for row in lib_df.itertuples():
+        hit = (ath_broad if row.channel == "REP" else r5_templates).get(row.lib_id)
+        family = "Other_" + row.channel
+        if row.channel == "REP" and hit:
+            family = "ATHILA"
+        elif row.channel == "SAT" and row.cluster in r5_clusters:
+            family = "5S_rDNA"
+        elif row.channel == "SAT" and row.cluster in cen_clusters:
+            family = "CEN178"
+        clean_fam[row.lib_id] = family
+        annotation.append(dict(lib_id=row.lib_id, channel=row.channel, cluster=row.cluster, period_bp=row.period_bp,
+                               family=family, **(hit or {})))
+    pd.DataFrame(annotation).to_csv(work / "template_evidence.tsv", sep="\t", index=False)
 
     # 1b. Summarize 40-chromosome recall, IoU, composition, Col-0 ATHILA overlap, and Chr4 bipartition
     from athila_annotations import features as col_athila_features
@@ -133,25 +101,18 @@ def summarize_arabidopsis() -> None:
     for chrom in list(col_athila_gff.keys()):
         col_athila_gff[chrom] = _union_intervals(col_athila_gff[chrom])
 
-    # Load published intact ATHILA counts from Wlodzimierz MOESM7 if available
-    pub_ath_counts: dict[tuple[str, str], int] = defaultdict(int)
-    wb7_p = ev_src / "Wlodzimierz_MOESM7.xlsx"
-    if wb7_p.exists():
-        wb7 = openpyxl.load_workbook(wb7_p, read_only=True)
-        ws7 = wb7.active
-        for idx, r in enumerate(ws7.iter_rows(values_only=True)):
-            if idx == 0 or not r[0]:
-                continue
-            acc_s = str(r[1]).strip() if len(r) > 1 and r[1] else ""
-            chr_s = str(r[2]).strip() if len(r) > 2 and r[2] else ""
-            if acc_s == "Col-CEN":
-                acc_s = "Col-0"
-            if chr_s.startswith("Chr"):
-                pub_ath_counts[(acc_s, chr_s)] += 1
-
+    domains = pd.read_table(work / "published_cen178_domains.tsv")
+    workbook = openpyxl.load_workbook(ev_src / "Wlodzimierz_MOESM5.xlsx", read_only=True, data_only=True)
+    published = pd.DataFrame(workbook.active.values)
+    workbook.close()
+    published.columns = published.iloc[0]
+    published = published.iloc[1:].rename(columns={"Accession": "sample", "chr": "chrom", "start": "start0", "end": "end0"})
+    published = published[published["sample"].isin(set(domains["sample"]) - {"Col-0"})]
+    assert (published.end0 - published.start0 == published.width).all()
+    pub_df = pd.concat([domains[domains["sample"] == "Col-0"], published[domains.columns]], ignore_index=True)
+    pub_df.to_csv(work / "domain_intervals.tsv", sep="\t", index=False)
     ref_df = pd.read_csv(work / "refine/refine_summary.tsv", sep="\t")
     atom_sum = pd.read_csv(work / "atomize/atomize_summary.tsv", sep="\t").set_index(["sample", "chrom"])
-    pub_df = pd.read_csv(work / "published_cen178_domains.tsv", sep="\t")
 
     metrics_rows = []
     chr4_rows = []
@@ -170,6 +131,10 @@ def summarize_arabidopsis() -> None:
         hull_union = max(re_, hull_e) - min(rs, hull_s)
 
         adf = pd.read_csv(work / f"atomize/atoms/{s}_{c}.atoms.tsv.gz", sep="\t")
+        adf["known_family"] = adf.lib_id.map(clean_fam)
+        inside = sum((np.minimum(adf.end0, right) - np.maximum(adf.start0, left)).clip(lower=0) for left, right in ivs)
+        sat_inside = int(inside[adf.channel == "SAT"].sum())
+        cen_inside = int(inside[adf.known_family == "CEN178"].sum())
         cen178_bp = int(adf[adf["known_family"] == "CEN178"]["bp"].sum()) if len(adf) else 0
         r5_bp = int(adf[adf["known_family"] == "5S_rDNA"]["bp"].sum()) if len(adf) else 0
         ath_bp = int(adf[adf["known_family"] == "ATHILA"]["bp"].sum()) if len(adf) else 0
@@ -187,15 +152,11 @@ def summarize_arabidopsis() -> None:
             col_cur_bp = tot_cur
             col_rep_ov = round(100.0 * rep_ov / max(tot_cur, 1), 2)
 
-        # Center (middle 40%) vs Edge (outer 30% + 30%) weighted median/mean divergence by channel
         if len(adf):
             rel_pos = ((0.5 * (adf["start0"] + adf["end0"])) - rs) / max(width, 1)
             adf = adf.assign(rel_pos=rel_pos)
-            for ch_name in ("SAT", "REP"):
-                sub_c = adf[adf["channel"] == ch_name]
-                if ch_name == "SAT":
-                    # Exclude 5S rDNA shoulders so satellite divergence reflects CEN178
-                    sub_c = sub_c[sub_c["known_family"] != "5S_rDNA"]
+            for ch_name, family in (("SAT", "CEN178"), ("REP", "ATHILA")):
+                sub_c = adf[adf.known_family == family]
                 cen_m = sub_c[(sub_c["rel_pos"] >= 0.30) & (sub_c["rel_pos"] <= 0.70)]
                 edg_m = sub_c[(sub_c["rel_pos"] < 0.30) | (sub_c["rel_pos"] > 0.70)]
                 if len(cen_m) and len(edg_m) and cen_m["bp"].sum() >= 5_000 and edg_m["bp"].sum() >= 5_000:
@@ -227,9 +188,13 @@ def summarize_arabidopsis() -> None:
                 lt, rt = sum(left_c.values()), sum(right_c.values())
                 all_k = set(left_c) | set(right_c)
                 tv = 0.5 * sum(abs(left_c[k] / max(lt, 1) - right_c[k] / max(rt, 1)) for k in all_k) if lt and rt else 0.0
+                left_5s = adf[adf.known_family == "5S_rDNA"]
+                upstream = int((np.minimum(left_5s.end0, hull_s) - left_5s.start0).clip(lower=0).sum())
                 chr4_rows.append({
                     "sample": s,
                     "n_published_CEN178_arrays": len(ivs),
+                    "fiveS_before_first_published_bp": upstream,
+                    "published_split": len(ivs) > 1,
                     "left_CEN178_bp": lt,
                     "right_CEN178_bp": rt,
                     "fiveS_rDNA_bp": r5_bp,
@@ -246,6 +211,11 @@ def summarize_arabidopsis() -> None:
             "core_bp": width,
             "n_published_CEN178_domains": len(ivs),
             "published_CEN178_bp": pub_bp,
+            "domain_covered_bp": ov_bp,
+            "domain_SAT_bp": sat_inside,
+            "domain_CEN178_like_bp": cen_inside,
+            "domain_SAT_recall": sat_inside / pub_bp,
+            "domain_CEN178_like_recall": cen_inside / pub_bp,
             "CEN178_recall": round(ov_bp / max(pub_bp, 1), 4),
             "hull_IoU": round(hull_inter / max(hull_union, 1), 4),
             "SAT_bp": sat_bp,
@@ -253,7 +223,6 @@ def summarize_arabidopsis() -> None:
             "fiveS_rDNA_bp": r5_bp,
             "REP_bp": rep_bp,
             "ATHILA_bp": ath_bp,
-            "published_intact_ATHILA_n": pub_ath_counts.get((s, c), ""),
             "col0_curated_ATHILA_bp": col_cur_bp,
             "col0_REP_ATHILA_capture_pct": col_rep_ov,
         })
@@ -270,8 +239,43 @@ def summarize_arabidopsis() -> None:
 def summarize_rice() -> None:
     work = ANALYSES_ROOT / "rice_pan12"
     ref_df = pd.read_csv(work / "refine/refine_summary.tsv", sep="\t")
-    atom_sum = pd.read_csv(work / "atomize/atomize_summary.tsv", sep="\t").set_index(["sample", "chrom"])
     nip_ref = pd.read_csv(work / "nipponbare_12chr_references.tsv", sep="\t").set_index("chrom")
+
+    panel = CENTATOM_ROOT / "examples/rice_t2t/evidence"
+    library = work / "build-lib/centatom_lib.fa"
+    metadata = work / "build-lib/centatom_lib_meta.tsv"
+    templates = pd.read_csv(metadata, sep="\t")
+    references = [record for record in read_fasta(panel / "CentO_GenBank.fa") if record[0] == "AF058902.1"]
+    references.extend(read_fasta(panel / "CRR_GenBank.fa"))
+    with TemporaryDirectory() as scratch:
+        target = Path(scratch) / "reference.fa"
+        write_fasta(references, target)
+        hits = _hits(target, library, 9, 4, 25, 40, 100, 0.75, 0)
+    evidence = []
+    for template in templates.itertuples():
+        hit = hits.get(template.lib_id, {})
+        family = "Other_" + template.channel
+        if hit.get("reference") == "AF058902.1":
+            if template.channel == "SAT":
+                family = "CentO"
+        elif hit.get("matches", 0) >= 300 and template.channel == "REP":
+            family = "CRR"
+        evidence.append(dict(lib_id=template.lib_id, channel=template.channel, cluster=template.cluster,
+                             period_bp=template.period_bp, archived_label=template.known_family, family=family, **hit))
+    evidence = pd.DataFrame(evidence)
+    evidence.to_csv(work / "template_evidence.tsv", sep="\t", index=False)
+    families = evidence.set_index("lib_id").family
+    sources = [SequenceSource("Nipponbare", row.Index, work / f"chroms/Nipponbare_{row.Index}.fa", row.Index,
+                              min(row.cenh3_start0, row.cento_start0) - 100000,
+                              max(row.cenh3_end0, row.cento_end0) + 100000) for row in nip_ref.itertuples()]
+    outside = {}
+    with TemporaryDirectory() as scratch:
+        atomize_sources(sources, library, metadata, Path(scratch), threads=4, minimap2=MINIMAP2)
+        for row in nip_ref.itertuples():
+            atoms = pd.read_csv(Path(scratch) / f"atoms/Nipponbare_{row.Index}.atoms.tsv.gz", sep="\t")
+            clipped = np.minimum(atoms.end0, row.cenh3_end0) - np.maximum(atoms.start0, row.cenh3_start0)
+            inside = np.minimum(atoms.end0, min(row.cenh3_end0, row.cento_end0)) - np.maximum(atoms.start0, max(row.cenh3_start0, row.cento_start0))
+            outside[row.Index] = (clipped.clip(lower=0) - inside.clip(lower=0)).groupby(atoms.lib_id.map(families)).sum()
 
     subspecies_map = {
         "Nipponbare": "japonica",
@@ -311,6 +315,8 @@ def summarize_rice() -> None:
             "cenh3_end0": ce,
             "cenh3_domain_bp": ce - cs,
             "cenh3_non_cento_spillover_bp": spillover_bp,
+            "minimum_outside_bp_by_length": max(0, ce - cs - (oe - os_)),
+            **{f"outside_{family}_bp": int(outside[ch].get(family, 0)) for family in families.unique()},
             "cenh3_spillover_pct": round(100.0 * spillover_bp / max(ce - cs, 1), 2),
             "CentO_IoU": round(cento_inter / max(cento_union, 1), 4),
             "CentO_Recall": round(cento_inter / max(oe - os_, 1), 4),
@@ -320,33 +326,30 @@ def summarize_rice() -> None:
 
     # 2b. All 72 rice centromeres summary
     pan_rows = []
-    for _, r in ref_df.iterrows():
-        s, c = str(r["sample"]), str(r["chrom"])
-        rs, re_ = int(r["refined_start0"]), int(r["refined_end0"])
-        adf = pd.read_csv(work / f"atomize/atoms/{s}_{c}.atoms.tsv.gz", sep="\t")
-        sat_bp = int(atom_sum.loc[(s, c), "sat_bp"])
-        rep_bp = int(atom_sum.loc[(s, c), "rep_bp"])
-        cento_bp = int(adf[adf["known_family"] == "CentO"]["bp"].sum()) if len(adf) else 0
-        crr_bp = int(adf[adf["known_family"] == "CRR"]["bp"].sum()) if len(adf) else 0
-        med_sat_djc = float(adf[adf["channel"] == "SAT"]["div_jc"].median()) if sat_bp > 0 else np.nan
-        med_rep_djc = float(adf[adf["channel"] == "REP"]["div_jc"].median()) if rep_bp > 0 else np.nan
-        pan_rows.append({
-            "sample": s,
-            "subspecies": subspecies_map.get(s, ""),
-            "chrom": c,
-            "refined_start0": rs,
-            "refined_end0": re_,
-            "core_bp": re_ - rs,
-            "SAT_bp": sat_bp,
-            "CentO_bp": cento_bp,
-            "REP_bp": rep_bp,
-            "CRR_bp": crr_bp,
-            "SAT_pct": round(100.0 * sat_bp / max(re_ - rs, 1), 2),
-            "REP_pct": round(100.0 * rep_bp / max(re_ - rs, 1), 2),
-            "median_SAT_dJC": round(med_sat_djc, 4) if not np.isnan(med_sat_djc) else "",
-            "median_REP_dJC": round(med_rep_djc, 4) if not np.isnan(med_rep_djc) else "",
-        })
-    pd.DataFrame(pan_rows).to_csv(work / "rice_72chr_pangenome_summary.tsv", sep="\t", index=False)
+    for mode, folder in [("primary", work), ("guided", work / "chr9_guided")]:
+        summary = pd.read_csv(folder / "atomize/atomize_summary.tsv", sep="\t")
+        for record in summary.itertuples():
+            sample, chrom = record.sample, record.chrom
+            atoms = pd.read_csv(folder / f"atomize/atoms/{sample}_{chrom}.atoms.tsv.gz", sep="\t")
+            assigned_family = atoms.lib_id.map(families)
+            by_family = atoms.bp.groupby(assigned_family).sum()
+            other_sat = atoms[assigned_family == "Other_SAT"].groupby("lib_id").bp.sum()
+            sat_bp, rep_bp = record.sat_bp, record.rep_bp
+            pan_rows.append({
+                "sample": sample, "subspecies": subspecies_map[sample], "chrom": chrom, "call": mode,
+                "refined_start0": record.start0, "refined_end0": record.end0, "core_bp": record.core_bp,
+                "SAT_bp": sat_bp, "REP_bp": rep_bp,
+                **{f"{family}_bp": int(by_family.get(family, 0)) for family in families.unique()},
+                "dominant_other_SAT_template": other_sat.idxmax() if not other_sat.empty else None,
+                "dominant_other_SAT_bp": other_sat.max() if not other_sat.empty else 0,
+                "archived_label_CentO_bp": atoms.loc[atoms.known_family == "CentO", "bp"].sum(),
+                "SAT_pct": round(100 * sat_bp / record.core_bp, 2), "REP_pct": round(100 * rep_bp / record.core_bp, 2),
+                "median_SAT_dJC": atoms.loc[atoms.channel == "SAT", "div_jc"].median(),
+                "median_REP_dJC": atoms.loc[atoms.channel == "REP", "div_jc"].median(),
+            })
+    pan = pd.DataFrame(pan_rows)
+    pan[pan.call == "guided"].to_csv(work / "guided_summary.tsv", sep="\t", index=False)
+    pan[pan.call == "primary"].to_csv(work / "rice_72chr_pangenome_summary.tsv", sep="\t", index=False)
     print(f"[OK] Rice 72-chromosome summaries written -> {work}")
 
 
@@ -357,6 +360,37 @@ def summarize_wheat() -> None:
     src = CENTATOM_ROOT / "examples/wheat_12acc_all14"
     out = ANALYSES_ROOT / "wheat_pan14_summaries"
     out.mkdir(parents=True, exist_ok=True)
+
+    method = "div_hist_unit_l1"
+    archived = pd.read_csv(src / "all14_chromosome_summary.tsv", sep="\t").set_index("chrom")
+    stats = archived.filter(like=method).rename(columns=lambda name: name.removeprefix(method + "_"))
+    stats["mantel_q"] = false_discovery_control(stats.mantel_p)
+    stats["spearman_q"] = false_discovery_control(stats.spearman_p)
+    stats.to_csv(out / "unit_l1_mantel.tsv", sep="\t")
+    genes = np.load(GENE_DIST)
+    with TemporaryDirectory() as scratch:
+        compare_atoms(src / "atomize", Path(scratch), reference_samples="Zavitan,NU01905,NU01954",
+                      gene_dist=GENE_DIST, homologous_only=True)
+        matrices = np.load(Path(scratch) / "distance_matrices.npz")
+        indices = {(sample, chrom): index for index, (sample, chrom) in enumerate(zip(matrices["core_samples"], matrices["core_chromosomes"]))}
+        distances = matrices[method]
+        per_chrom = []
+        for chrom in genes["chromosomes"]:
+            order = [indices[sample, chrom] for sample in genes["samples"]]
+            per_chrom.append(distances[np.ix_(order, order)])
+        current = pd.read_csv(Path(scratch) / "mantel_vs_gene.tsv", sep="\t")
+        current = current[(current.method == method) & (current.gold == "D_gene_chr")].reset_index(drop=True)
+        current["mantel_q"] = false_discovery_control(current.mantel_p)
+        current["spearman_q"] = false_discovery_control(current.spearman_p)
+        current.loc[len(current), ["chrom", "method", "gold", "n_samples", "n_pairs", "mantel_r", "spearman_rho", "mantel_p", "spearman_p", "permutations"]] = ["All", method, "D_gene_all", len(order), len(order)*(len(order)-1)//2, *_mantel(np.mean(per_chrom, axis=0), genes["D_gene_all"])]
+        current.to_csv(out / "v120_unit_l1_mantel.tsv", sep="\t", index=False)
+        flows = pd.read_csv(Path(scratch) / "turnover_by_cluster.tsv", sep="\t")
+    meta = pd.read_csv(src / "build-lib/centatom_lib_meta.tsv", sep="\t").fillna({"known_family": ""})
+    cereba = meta.known_family.eq("RLG_famc8.3").groupby(meta.cluster).all()
+    flows["class"] = np.where(flows.cluster.map(cereba).eq(True), "Cereba", np.where(flows.cluster.str.startswith("REP"), "Other_REP", "SAT"))
+    grouped = flows.groupby(["sample", "chrom", "class"])[["Creation_Mb", "Destruction_Mb"]].sum()
+    grouped["net_Mb"] = grouped.Creation_Mb - grouped.Destruction_Mb
+    grouped.to_csv(out / "v120_flows.tsv", sep="\t")
 
     # Precompute unnormalized physical Mb divergence histograms (20 bins 0..0.10) stacked by biological family for ALL 168 centromeres!
     bins = np.linspace(0.0, 0.10, 21)
@@ -374,11 +408,9 @@ def summarize_wheat() -> None:
         def _cat_row(cl: str, kf: str, chn: str) -> str:
             if chn == "SAT" or cl.startswith("SAT"):
                 return "SAT"
-            if cl in ("REP_C_136", "REP_C_001"):
-                return "Cereba_I"
-            if cl in ("REP_C_155", "REP_C_154", "REP_C_002") or "RLG_famc8.3" in kf:
-                return "Cereba_II"
-            if cl in ("REP_C_109", "REP_C_095", "REP_C_005") or "RLG_famc8.2" in kf:
+            if "RLG_famc8.3" in kf:
+                return "Cereba_I" if cl == "REP_C_136" else "Cereba_II"
+            if "RLG_famc8.2" in kf:
                 return "Quinta"
             return "Other_REP"
 
@@ -413,6 +445,21 @@ def summarize_soybean() -> None:
     ref_df = pd.read_csv(work / "refine/refine_summary.tsv", sep="\t")
     atom_sum = pd.read_csv(work / "atomize/atomize_summary.tsv", sep="\t").set_index(["sample", "chrom"])
 
+    meta = pd.read_csv(work / "build-lib/centatom_lib_meta.tsv", sep="\t")
+    periods = (91.5, 183, 273, 366, 413, 444, 549, 642, 732, 824, 915)
+    similar = meta.period_bp.apply(lambda period: any(abs(period - expected) <= 6 for expected in periods))
+    gm_clusters = set(meta.loc[(meta.channel == "SAT") & (similar | meta.known_family.str.contains("CentGm", na=False)), "cluster"])
+    loci = pd.read_csv(work / "enc_vs_retained_summary.tsv", sep="\t")
+    loci["role"] = loci.role.str.replace(r" \([\d.]+ Mb shift\)$", "", regex=True)
+    for index, locus in loci.iterrows():
+        atoms = pd.read_csv(work / f"enc_atomize/atoms/{locus.locus_id}_{locus.chrom}.atoms.tsv.gz", sep="\t")
+        gm_bp = atoms.loc[atoms.cluster.isin(gm_clusters), "bp"].sum()
+        loci.loc[index, "CentGm_like_bp"] = gm_bp
+        loci.loc[index, "CentGm_like_pct"] = 100 * gm_bp / locus.span_bp
+        loci.loc[index, "Other_SAT_bp"] = locus.SAT_bp - gm_bp
+        loci.loc[index, "median_SAT_dJC"] = atoms.loc[atoms.channel == "SAT", "div_jc"].median()
+    loci.to_csv(work / "soybean_loci.tsv", sep="\t", index=False)
+
     rows = []
     for _, r in ref_df.iterrows():
         s, c = str(r["sample"]), str(r["chrom"])
@@ -431,8 +478,9 @@ def summarize_soybean() -> None:
             "refined_end0": re_,
             "core_bp": re_ - rs,
             "SAT_bp": sat_bp,
-            "CentGm91_bp": gm91_bp,
-            "CentGm92_bp": gm92_bp,
+            "CentGm_like_bp": adf.loc[adf.cluster.isin(gm_clusters), "bp"].sum(),
+            "label_CentGm91_bp": gm91_bp,
+            "label_CentGm92_bp": gm92_bp,
             "REP_bp": rep_bp,
             "SAT_pct": round(100.0 * sat_bp / max(re_ - rs, 1), 2),
             "REP_pct": round(100.0 * rep_bp / max(re_ - rs, 1), 2),

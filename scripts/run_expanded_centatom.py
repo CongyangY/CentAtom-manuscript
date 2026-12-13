@@ -1,13 +1,11 @@
-"""Prepare chromosome manifests and run CentAtom v0.7 across expanded Arabidopsis (40), Rice (72), and Soybean (80) cohorts."""
+"""Prepare chromosome manifests and run CentAtom v1.2.0 across the three whole-chromosome cohorts."""
 
 from __future__ import annotations
 
 import csv
 import gzip
-import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -18,13 +16,11 @@ import pandas as pd
 
 os.environ.setdefault("MPLCONFIGDIR", "/tmp/centatom_mpl_cache")
 
-SCRIPT_DIR = Path(__file__).resolve().parent
-CENTATOM_ROOT = Path(os.environ.get("CENTATOM_ROOT", os.environ.get("CENTATOM_WORKSPACE", SCRIPT_DIR.parent)))
-WORKFLOW_ROOT = Path(os.environ.get("CENTATOM_WORKFLOW_ROOT", SCRIPT_DIR.parent))
-ANALYSES_ROOT = WORKFLOW_ROOT / "analyses"
-MINIMAP2 = Path(shutil.which(os.environ.get("MINIMAP2", "minimap2")) or "minimap2")
-PYTHON_BIN = Path(sys.executable)
-COLCEN_FASTA = Path(os.environ.get("COLCEN_FASTA", ANALYSES_ROOT / "arabidopsis_pan5" / "raw_genomes" / "Col-0.fna.gz"))
+from style_utils import ANALYSES_ROOT, CENTATOM_ROOT, COLCEN_SOURCE
+from centatom import __version__
+
+MINIMAP2 = os.environ.get("MINIMAP2", "minimap2")
+COLCEN_FASTA = COLCEN_SOURCE / "Col-CEN_v1.2.fasta.gz"
 
 
 def _extract_chromosomes(
@@ -134,12 +130,9 @@ def _write_tsv(path: Path, cols: list[str], rows: list[dict]) -> None:
 
 
 def _run_centatom(cmd_args: list[str]) -> None:
-    env = os.environ.copy()
-    env["PYTHONPATH"] = str(CENTATOM_ROOT)
-    env["MPLCONFIGDIR"] = "/tmp/centatom_mpl_cache"
-    cmd = [str(PYTHON_BIN), "-m", "centatom", *cmd_args]
+    cmd = [sys.executable, "-m", "centatom", *cmd_args]
     print("Running:", " ".join(cmd), flush=True)
-    subprocess.run(cmd, check=True, env=env)
+    subprocess.run(cmd, check=True)
 
 
 # ==============================================================================
@@ -207,7 +200,7 @@ def run_arabidopsis() -> None:
             pub_rows.append({
                 "sample": name_alias[acc_name],
                 "chrom": str(r[4]).strip(),
-                "start0": int(r[6]) - 1,
+                "start0": int(r[6]),
                 "end0": int(r[7]),
             })
     _write_tsv(work / "published_cen178_domains.tsv", ["sample", "chrom", "start0", "end0"], pub_rows)
@@ -315,6 +308,20 @@ def run_rice() -> None:
             "--reference-samples", "Nipponbare,T197",
             "--truth-bed", str(work / "truth_cenh3.bed"),
         ])
+    guided = work / "chr9_guided"
+    intervals = {"Nipponbare": (6_000_000, 9_000_000), "ZS97": (1_500_000, 4_500_000)}
+    records = [dict(row, start0=intervals[row["sample"]][0], end0=intervals[row["sample"]][1])
+               for row in manifest_rows if row["chrom"] == "Chr9" and row["sample"] in intervals]
+    _write_tsv(guided / "manifest.tsv", list(records[0]), records)
+    _run_centatom(["refine", "--manifest", str(guided / "manifest.tsv"), "--window-bp", "20000",
+                   "--outdir", str(guided / "refine")])
+    calls = pd.read_table(guided / "refine/refine_summary.tsv")
+    calls["start0"] = calls.refined_start0
+    calls["end0"] = calls.refined_end0
+    calls[list(records[0])].to_csv(guided / "core_manifest.tsv", sep="\t", index=False)
+    _run_centatom(["atomize", "--manifest", str(guided / "core_manifest.tsv"), "--threads", "8",
+                   "--lib", str(work / "build-lib/centatom_lib.fa"), "--minimap2", MINIMAP2,
+                   "--lib-meta", str(work / "build-lib/centatom_lib_meta.tsv"), "--outdir", str(guided / "atomize")])
 
 
 # ==============================================================================
@@ -375,7 +382,7 @@ def run_soybean() -> None:
         # (locus_id, sample, chrom, start0, end0, role)
         ("ZH13_Chr08_native_CENH3", "ZH13", "Chr08", 29_100_000, 30_500_000, "Native CENH3 + CentGm"),
         ("SoyC01_Chr08_retained_CentGm", "SoyC01", "Chr08", 29_300_000, 31_360_000, "Retained paleocentromere array"),
-        ("SoyC01_Chr08_ENC_CENH3", "SoyC01", "Chr08", 25_400_000, 26_800_000, "Relocated ENC (3.7 Mb shift)"),
+        ("SoyC01_Chr08_ENC_CENH3", "SoyC01", "Chr08", 25_400_000, 26_800_000, "Relocated ENC"),
         ("ZH13_Chr09_ENC_CENH3", "ZH13", "Chr09", 23_050_000, 24_050_000, "Relocated ENC (left of CentGm)"),
         ("ZH13_Chr09_retained_CentGm", "ZH13", "Chr09", 24_050_000, 25_850_000, "Adjacent retained CentGm"),
         ("Wm82_Chr09_partial_CENH3", "Wm82", "Chr09", 23_600_000, 24_750_000, "Partially shifted CENH3"),
@@ -384,7 +391,7 @@ def run_soybean() -> None:
         ("Wm82_Chr18_retained_CentGm", "Wm82", "Chr18", 32_950_000, 34_000_000, "Retained paleocentromere array"),
         ("Wm82_Chr18_ENC_CENH3", "Wm82", "Chr18", 34_050_000, 35_650_000, "Relocated ENC (right of CentGm)"),
         ("ZH13_Chr13_native_CENH3", "ZH13", "Chr13", 5_550_000, 6_450_000, "Native CENH3 + CentGm"),
-        ("Wm82_Chr13_ENC_CENH3", "Wm82", "Chr13", 3_350_000, 4_650_000, "Relocated ENC (2.2 Mb shift)"),
+        ("Wm82_Chr13_ENC_CENH3", "Wm82", "Chr13", 3_350_000, 4_650_000, "Relocated ENC"),
         ("Wm82_Chr13_retained_CentGm", "Wm82", "Chr13", 5_700_000, 6_150_000, "Retained paleocentromere array"),
     ]
     enc_manifest = work / "enc_loci_manifest.tsv"
@@ -427,7 +434,6 @@ def run_soybean() -> None:
             probes[pid] = line.strip().upper()
     rc_trans = str.maketrans("ACGT", "TGCA")
 
-    atom_sum = pd.read_csv(enc_atom_dir / "atomize_summary.tsv", sep="\t").set_index("sample")
     summary_enc = []
     for er in enc_rows:
         lid = er["sample"]
@@ -467,6 +473,11 @@ def run_soybean() -> None:
 
 
 def main() -> None:
+    if __version__ != "1.2.0":
+        raise SystemExit(f"Expected CentAtom v1.2.0; found {__version__}")
+    for cohort in ("arabidopsis_pan5", "rice_pan12", "soybean_pan20"):
+        if (ANALYSES_ROOT / cohort / "run_manifest.json").exists():
+            raise SystemExit(f"Use a fresh CENTATOM_MANUSCRIPT_ROOT for raw runs; found existing {cohort} results")
     run_arabidopsis()
     run_rice()
     run_soybean()

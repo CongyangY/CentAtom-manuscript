@@ -36,7 +36,8 @@ Image.MAX_IMAGE_PIXELS = None
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
-sys.path.insert(0, str(SCRIPT_DIR.parents[1]))
+from centatom.plot_manuscript import _set_lag_ticks
+from style_utils import BENCHMARK_ROOT, input_fasta, template_families, wheat_cluster_labels
 
 from centatom.fast_kmer import tfidf_matrix
 from style_utils import (
@@ -68,14 +69,6 @@ SAT_ACCENT = "#A62639"
 LOSS_COL = "#8F3D52"
 GAIN_COL = "#26547C"
 CONSERVED_COL = "#CBD2D9"
-
-WHEAT_CLUSTER_BIO = {
-    "REP_C_001": "Cereba subfamily I",
-    "REP_C_002": "Cereba subfamily II",
-    "REP_C_005": "Quinta",
-    "REP_C_014": "Cereba subfamily III",
-    "REP_C_017": "Cereba subfamily IV",
-}
 
 SIM_CMAP = LinearSegmentedColormap.from_list(
     "clean_hic",
@@ -109,6 +102,7 @@ def _read_fasta_record(path: Path, target_record: str = "") -> str:
 
 def _read_atoms_gz(path: Path) -> list[dict]:
     atoms = []
+    families = template_families(path.parents[2])
     with gzip.open(path, "rt", encoding="utf-8") as fh:
         for row in csv.DictReader(fh, delimiter="\t"):
             atoms.append({
@@ -117,7 +111,7 @@ def _read_atoms_gz(path: Path) -> list[dict]:
                 "bp": int(row["bp"]),
                 "cluster": row["cluster"],
                 "channel": row["channel"],
-                "family": str(row.get("known_family", "") or "").strip(),
+                "family": families[row["lib_id"]] if families else str(row.get("known_family", "") or "").strip(),
                 "div_jc": float(row["div_jc"]),
             })
     return atoms
@@ -410,7 +404,7 @@ def make_fig1() -> None:
     ax_a.fill_between(xs2, 7.2, ys2, color="#FDE8DF", alpha=0.9, zorder=2)
     ax_a.plot(xs2, ys2, color=REP_COL_TERRA, lw=1.05, zorder=3)
     ax_a.step(xs2, step2, where="mid", color="#0F172A", lw=0.85, zorder=4)
-    ax_a.text(11.6, 3.6, "3-step edge polish", fontsize=6.0, fontfamily="Arial", color="#475569", ha="center", va="center")
+    ax_a.text(11.6, 3.6, "Edge refinement", fontsize=6.0, fontfamily="Arial", color="#475569", ha="center", va="center")
 
     # ------------------------------------------------------------------
     # Stage 2: De novo dual-channel repeat library
@@ -421,7 +415,7 @@ def make_fig1() -> None:
             _draw_chevron_monomer(ax_a, 28.0 + c_i * 4.6, r_y, 4.25, 2.35, col_m)
     # Multimer span bracket across 3 monomers
     ax_a.plot([28.0, 28.0, 41.4, 41.4], [27.9, 27.1, 27.1, 27.9], color="#334155", lw=0.65, zorder=4)
-    ax_a.text(37.2, 22.7, "3×–5× phase span", fontsize=6.0, fontfamily="Arial", color="#475569", ha="center", va="center")
+    ax_a.text(37.2, 22.7, "≥3 copies (~5 kb)", fontsize=6.0, fontfamily="Arial", color="#475569", ha="center", va="center")
 
     ax_a.plot([27.2, 47.2], [20.5, 20.5], color="#E2E8F0", lw=0.7, zorder=2)
 
@@ -469,12 +463,12 @@ def make_fig1() -> None:
     ax_a.fill_between(xs3, np.maximum(6.8, ys3 - 1.1), ys3 + 1.1, color="#E2E8F0", alpha=0.8, zorder=2)
     ax_a.scatter(dot_x, np.clip(dot_y, 7.0, 14.8), s=5.5, c=dot_c, alpha=0.65, edgecolors="none", zorder=3)
     ax_a.plot(xs3, ys3, color="#0F172A", lw=1.1, zorder=4)
-    ax_a.text(62.8, 3.6, "Per-atom age (dJC)", fontsize=6.0, fontfamily="Arial", color="#475569", ha="center", va="center")
+    ax_a.text(62.8, 3.6, "Template dJC", fontsize=6.0, fontfamily="Arial", color="#475569", ha="center", va="center")
 
     # ------------------------------------------------------------------
     # Stage 4: Pan-centromere synteny & family-constrained turnover
     # ------------------------------------------------------------------
-    ax_a.text(78.4, 37.8, "Synteny & bursts", fontsize=6.3, fontweight="bold", fontfamily="Arial", color="#0F172A")
+    ax_a.text(78.4, 37.8, "Similarity blocks", fontsize=6.3, fontweight="bold", fontfamily="Arial", color="#0F172A")
     # 3-accession tree + barcodes + Bezier synteny ribbons
     ax_a.plot([80.4, 79.0, 79.0, 80.4], [34.4, 34.4, 30.0, 30.0], color="#334155", lw=0.75, zorder=3)
     ax_a.plot([79.0, 78.1, 78.1, 80.4], [32.2, 32.2, 25.6, 25.6], color="#334155", lw=0.75, zorder=3)
@@ -494,7 +488,7 @@ def make_fig1() -> None:
     # Row 3
     ax_a.add_patch(patches.Rectangle((81.2, 24.7), 6.0, 1.8, facecolor="#4F83B6", edgecolor="none", zorder=4))
     ax_a.add_patch(patches.Rectangle((87.2, 24.7), 3.2, 1.8, facecolor="#5C8374", edgecolor="none", zorder=4))
-    ax_a.text(88.4, 22.1, "Reciprocal synteny", fontsize=6.0, fontfamily="Arial", color="#475569", ha="center", va="center")
+    ax_a.text(88.4, 22.1, "Reciprocal tile hits", fontsize=6.0, fontfamily="Arial", color="#475569", ha="center", va="center")
 
     ax_a.plot([78.4, 98.4], [19.9, 19.9], color="#E2E8F0", lw=0.7, zorder=2)
 
@@ -505,7 +499,7 @@ def make_fig1() -> None:
         ax_a.add_patch(patches.Rectangle((x_zero - loss_w, by_f), loss_w, 2.0, facecolor=LOSS_COL, alpha=0.88, edgecolor="none", zorder=3))
         ax_a.add_patch(patches.Rectangle((x_zero, by_f), gain_w, 2.0, facecolor=REP_COL_TERRA, alpha=0.90, edgecolor="none", zorder=3))
     ax_a.plot([x_zero, x_zero], [6.5, 16.0], color="#334155", lw=0.75, zorder=4)
-    ax_a.text(88.4, 3.6, "−Loss  |  +Gain (Mb)", fontsize=6.0, fontfamily="Arial", color="#475569", ha="center", va="center")
+    ax_a.text(88.4, 3.6, "Unmatched mass (Mb)", fontsize=6.0, fontfamily="Arial", color="#475569", ha="center", va="center")
 
     # Panels B & C: Whole-chromosome dual-signal scans
     mid_gs = gridspec.GridSpecFromSubplotSpec(1, 2, subplot_spec=outer[1], wspace=0.30)
@@ -514,18 +508,21 @@ def make_fig1() -> None:
     prof_c4 = pd.read_csv(CENTATOM_ROOT / "examples/arabidopsis_colcen/refine/window_profiles.tsv.gz", sep="\t")
     prof_c4 = prof_c4[prof_c4["chrom"] == "Chr4"].copy()
     mid_c4 = (prof_c4["start0"] + prof_c4["end0"]) / 2e6
-    ax_b.axvspan(4.20, 6.974, color=PALETTE["truth_fill"], alpha=0.75, label="Published CEN178 array")
+    whole = pd.read_table(BENCHMARK_ROOT / "whole_chrom_benchmark/whole_chromosome_per_sequence.tsv").set_index(["sample", "chrom"])
+    col4 = whole.loc["Col-0", "Chr4"]
+    kronos = whole.loc["Kronos", "2A"]
+    ax_b.axvspan(col4.truth_start0 / 1e6, col4.truth_end0 / 1e6, color=PALETTE["truth_fill"], alpha=0.75, label="Published CEN178 array")
     ax_b.plot(mid_c4, prof_c4["redundancy"], color="#94A3B8", lw=0.7, alpha=0.8, label="15-mer redundancy")
     ax_b.plot(mid_c4, prof_c4["active_score"], color=PALETTE["sat"], lw=1.25, label="Monomer-gated score")
-    ax_b.axvline(4.20, color=PALETTE["centatom"], ls="--", lw=0.85)
-    ax_b.axvline(6.98, color=PALETTE["centatom"], ls="--", lw=0.85)
+    ax_b.axvline(col4.refined_start0 / 1e6, color=PALETTE["centatom"], ls="--", lw=0.85)
+    ax_b.axvline(col4.refined_end0 / 1e6, color=PALETTE["centatom"], ls="--", lw=0.85)
     ax_b.set_xlim(0, mid_c4.max())
     ax_b.set_ylim(-0.04, 1.14)
     ax_b.set_xlabel("Chromosome position (Mb)")
     ax_b.set_ylabel("Normalized signal")
-    ax_b.set_title("Arabidopsis Chr4 (satellite, 21.6 Mb)", loc="left")
+    ax_b.set_title(f"Arabidopsis Chr4 (satellite, {col4.length_bp / 1e6:.1f} Mb)", loc="left")
     ax_b.text(
-        10.8, 0.50, "4.20–6.98 Mb\nIoU = 0.998",
+        col4.length_bp / 2e6, 0.50, f"{col4.refined_start0/1e6:.2f}–{col4.refined_end0/1e6:.2f} Mb\nIoU = {col4.final_iou:.3f}",
         fontsize=6.7, fontfamily="Arial", color=PALETTE["dark"],
         bbox=dict(boxstyle="round,pad=0.25", facecolor="white", edgecolor="#CBD5E1", lw=0.55),
     )
@@ -534,10 +531,10 @@ def make_fig1() -> None:
     add_panel_label(ax_b, "B", x=-0.16, y=1.08)
 
     ax_c = fig.add_subplot(mid_gs[1])
-    prof_w = pd.read_csv(CENTATOM_ROOT / "benchmarks/whole_chrom_benchmark/wheat_dev/coarse_window_profiles.tsv.gz", sep="\t")
+    prof_w = pd.read_csv(BENCHMARK_ROOT / "whole_chrom_benchmark/wheat_dev/coarse_window_profiles.tsv.gz", sep="\t")
     prof_k2a = prof_w[(prof_w["sample"] == "Kronos") & (prof_w["chrom"] == "2A")].copy()
     mid_k2a = (prof_k2a["start0"] + prof_k2a["end0"]) / 2e6
-    ax_c.axvspan(343.978, 352.477, color=PALETTE["truth_fill"], alpha=0.75, label="CENH3 ChIP-seq core")
+    ax_c.axvspan(kronos.truth_start0 / 1e6, kronos.truth_end0 / 1e6, color=PALETTE["truth_fill"], alpha=0.75, label="CENH3 ChIP-seq core")
     ax_c.plot(mid_k2a, prof_k2a["redundancy"], color="#94A3B8", lw=0.6, alpha=0.85, label="15-mer redundancy")
     ax_c_r = ax_c.twinx()
     ax_c_r.plot(mid_k2a, prof_k2a["score"], color=PALETTE["rep"], lw=1.1, label="Local similarity contrast")
@@ -549,9 +546,9 @@ def make_fig1() -> None:
     ax_c.set_ylim(-0.04, 1.14)
     ax_c.set_xlabel("Chromosome position (Mb)")
     ax_c.set_ylabel("15-mer redundancy")
-    ax_c.set_title("Wheat Kronos 2A (retrotransposon, 803.5 Mb)", loc="left")
+    ax_c.set_title(f"Wheat Kronos 2A (retrotransposon, {kronos.length_bp/1e6:.1f} Mb)", loc="left")
     ax_c.text(
-        405, 0.50, "343.7–353.5 Mb\nIoU = 0.873",
+        kronos.length_bp / 2e6, 0.50, f"{kronos.refined_start0/1e6:.1f}–{kronos.refined_end0/1e6:.1f} Mb\nIoU = {kronos.final_iou:.3f}",
         fontsize=6.7, fontfamily="Arial", color=PALETTE["dark"],
         bbox=dict(boxstyle="round,pad=0.25", facecolor="white", edgecolor="#CBD5E1", lw=0.55),
     )
@@ -569,7 +566,7 @@ def make_fig1() -> None:
             if r["sample"] == "Kronos" and r["chrom"] == "2A":
                 ref_row = r
                 break
-    seq = _read_fasta_record(Path(ref_row["fasta_path"]))
+    seq = _read_fasta_record(input_fasta(ref_row["fasta_path"]))
     seq_len = len(seq)
     ref_s0, ref_e0 = int(ref_row["refined_start0"]), int(ref_row["refined_end0"])
 
@@ -646,13 +643,13 @@ def make_fig1() -> None:
         ax_tri.plot([bx, bx], [0, 0.50], color="#0F172A", lw=0.7, ls="--")
     ax_tri.set_xlim(0, L_mb)
     ax_tri.set_ylim(0, L_mb / 2 * 1.03)
-    ax_tri.set_yticks([0, 3, 6, 9])
+    _set_lag_ticks(ax_tri, L_mb)
     ax_tri.set_ylabel("Lag (Mb)")
     ax_tri.set_xticks([])
     for sp in ("top", "right", "bottom"):
         ax_tri.spines[sp].set_visible(False)
     ax_tri.text(
-        0.01, 0.94, "CentAtom single-locus output: Kronos chr2A (50 kb k-mer self-similarity)",
+        0.01, 0.94, "Kronos 2A: 50 kb tile similarity",
         transform=ax_tri.transAxes, fontsize=7.6, fontweight="bold", fontfamily="Arial", color="#0F172A", va="top",
     )
     add_panel_label(ax_tri, "D", x=-0.08, y=0.94)
@@ -740,14 +737,15 @@ def make_fig1() -> None:
     ax_djc.axhline(0.03, color="#64748B", lw=0.55, ls="--", zorder=1)
     ax_djc.set_xlim(c_l, c_r)
     ax_djc.set_xticks(np.arange(int(np.ceil(c_l)), int(np.floor(c_r)) + 1, 1))
-    ax_djc.set_ylim(0.0, 0.125)
-    ax_djc.set_yticks([0.00, 0.03, 0.06, 0.09, 0.12])
-    ax_djc.set_ylabel("Divergence")
-    ax_djc.set_xlabel("Refined centromere coordinate (Mb)")
+    ax_djc.set_ylim(0, 0.147)
+    ax_djc.set_yticks([0, 0.04, 0.08, 0.12, 0.14], ["0", "0.04", "0.08", "0.12", "≥0.14"])
+    ax_djc.set_ylabel("Template dJC")
+    ax_djc.set_xlabel("Kronos 2A window coordinate (Mb)")
     despine(ax_djc)
     add_panel_label(ax_djc, "G", x=-0.08, y=0.98)
 
-    leg_items = [patches.Patch(facecolor=cmap_cluster[c], label=WHEAT_CLUSTER_BIO.get(c, c)) for c in top_clusters]
+    cluster_labels = wheat_cluster_labels(wheat_base)
+    leg_items = [patches.Patch(facecolor=cmap_cluster[c], label=cluster_labels[c]) for c in top_clusters]
     leg_items.append(patches.Patch(facecolor=OTHER_REP_COL, label="Other retrotransposons"))
     leg_items.append(patches.Patch(facecolor=SAT_ACCENT, label="Tandem satellites"))
     fig.legend(
@@ -762,23 +760,21 @@ def make_fig1() -> None:
 # FIGURE 2 (RESULT 2): Six-Tool Complete-Chromosome Benchmark (32.5 - 803.5 Mb)
 # ==============================================================================
 def make_fig2() -> None:
-    per_seq = pd.read_csv(CENTATOM_ROOT / "benchmarks/peer_benchmark/whole_chrom_peer_per_sequence.tsv", sep="\t")
-    paired = pd.read_csv(CENTATOM_ROOT / "benchmarks/peer_benchmark/whole_chrom_peer_paired.tsv", sep="\t")
-    cand = pd.read_csv(CENTATOM_ROOT / "benchmarks/peer_benchmark/whole_chrom_peer_candidates.tsv", sep="\t")
-    timing = pd.read_csv(CENTATOM_ROOT / "benchmarks/peer_benchmark/whole_chrom_peer_timing.tsv", sep="\t")
+    per_seq = pd.read_csv(BENCHMARK_ROOT / "peer_benchmark/whole_chrom_peer_per_sequence.tsv", sep="\t")
+    paired = pd.read_csv(BENCHMARK_ROOT / "peer_benchmark/whole_chrom_peer_paired.tsv", sep="\t")
+    cand = pd.read_csv(BENCHMARK_ROOT / "peer_benchmark/whole_chrom_peer_candidates.tsv", sep="\t")
+    timing = pd.read_csv(BENCHMARK_ROOT / "peer_benchmark/whole_chrom_peer_timing.tsv", sep="\t")
 
     fig = plt.figure(figsize=(7.4, 7.9))
     gs = gridspec.GridSpec(3, 2, height_ratios=[1.15, 1.35, 1.0], hspace=0.58, wspace=0.32)
 
     tools = ["CentAtom auto", "EasyCen", "CentIER", "CentroMiner", "CentriVision", "RepeatOBserver"]
-    col_specs = [
-        ("Arabidopsis_Chr1", "Array", "Arabidopsis Chr1\n(32.5 Mb)"),
-        ("Rice_Chr1", "CentO", "Rice Chr1\nCentO (43.9 Mb)"),
-        ("Rice_Chr1", "CENH3", "Rice Chr1\nCENH3"),
-        ("Soybean_ZH13_Chr01", "CENH3", "Soybean Chr01\n(59.3 Mb)"),
-        ("CHM13_chrX_full", "Active HOR", "Human chrX\n(154.3 Mb)"),
-        ("Wheat_Kronos_2A_full", "CENH3", "Wheat 2A\n(803.5 Mb)"),
-    ]
+    sizes = timing.groupby("Sequence_ID").Input_bp.first() / 1e6
+    timeout = timing.Timeout_sec.max()
+    col_specs = [(sequence, reference, f"{name}\n{sizes[sequence]:.1f} Mb") for sequence, reference, name in [
+        ("Arabidopsis_Chr1", "Array", "Arabidopsis Chr1"), ("Rice_Chr1", "CentO", "Rice Chr1 CentO"),
+        ("Rice_Chr1", "CENH3", "Rice Chr1 CENH3"), ("Soybean_ZH13_Chr01", "CENH3", "Soybean Chr01"),
+        ("CHM13_chrX_full", "Active HOR", "Human chrX"), ("Wheat_Kronos_2A_full", "CENH3", "Wheat 2A")]]
 
     ax_a = fig.add_subplot(gs[0, 0])
     mat = np.full((len(tools), len(col_specs)), np.nan)
@@ -794,7 +790,7 @@ def make_fig2() -> None:
             iou = row["IoU"]
             ncand = int(row["Candidates"]) if pd.notna(row["Candidates"]) else 0
             if pd.isna(iou):
-                annots[i][j] = "Timeout\n(12 h)" if "timeout" in status else "Missing"
+                annots[i][j] = f"Timeout\n({timeout/3600:g} h)" if "timeout" in status else "Missing"
             else:
                 mat[i, j] = float(iou)
                 annots[i][j] = f"{iou:.2f}\n({ncand})"
@@ -838,7 +834,7 @@ def make_fig2() -> None:
                 ax_b.text(0.03, y + offset, "Timeout", fontsize=6.3, color=col, va="center", fontfamily="Arial")
             elif pd.isna(c_iou) and pd.notna(w_iou):
                 ax_b.scatter([w_iou], [y + offset], color=col, edgecolor=col, s=28, marker=marker, zorder=5)
-                ax_b.text(w_iou, y + offset + 0.23, "Point→0.66", fontsize=6.2, color=col, va="bottom", ha="center", fontfamily="Arial")
+                ax_b.text(w_iou, y + offset + 0.23, f"Point→{w_iou:.2f}", fontsize=6.2, color=col, va="bottom", ha="center", fontfamily="Arial")
 
     ax_b.scatter([], [], color="white", edgecolor="#334155", s=24, marker="o", label="Local crop (±5 Mb)")
     ax_b.scatter([], [], color="#334155", s=24, marker="o", label="Complete chrX")
@@ -857,10 +853,11 @@ def make_fig2() -> None:
     add_panel_label(ax_b, "B", x=-0.18, y=1.08)
 
     gs_c = gridspec.GridSpecFromSubplotSpec(1, 2, subplot_spec=gs[1, :], wspace=0.38)
-    for sub_idx, (seq_id, seq_len_mb, truth_s, truth_e, title_txt) in enumerate([
-        ("CHM13_chrX_full", 154.259566, 57.819763, 60.927195, "Predicted positions along human chrX (154.3 Mb)"),
-        ("Wheat_Kronos_2A_full", 803.528054, 343.978122, 352.476898, "Predicted positions along wheat 2A (803.5 Mb)"),
-    ]):
+    for sub_idx, (seq_id, name) in enumerate([("CHM13_chrX_full", "human chrX"), ("Wheat_Kronos_2A_full", "wheat 2A")]):
+        reference = per_seq.loc[per_seq.Sequence_ID == seq_id].iloc[0]
+        seq_len_mb = sizes[seq_id]
+        truth_s, truth_e = reference.Truth_Start0 / 1e6, reference.Truth_End0 / 1e6
+        title_txt = f"Predicted positions along {name} ({seq_len_mb:.1f} Mb)"
         ax_c = fig.add_subplot(gs_c[0, sub_idx])
         ax_c.axvspan(truth_s, truth_e, color=PALETTE["truth_fill"], alpha=0.85, label="Reference centromere")
         y_tools = tools[::-1]
@@ -868,7 +865,7 @@ def make_fig2() -> None:
             sub_c = cand[(cand["Sequence_ID"] == seq_id) & (cand["Tool"] == t)].copy()
             col = TOOL_COLORS[t]
             if len(sub_c) == 0:
-                ax_c.text(seq_len_mb * 0.5, row_i, "Timed out at 12 h without output",
+                ax_c.text(seq_len_mb * 0.5, row_i, f"Timed out at {timeout/3600:g} h without output",
                           ha="center", va="center", fontsize=6.5, fontfamily="Arial", color="#64748B")
                 continue
             sec = sub_c[sub_c["rank"] > 1]
@@ -893,13 +890,7 @@ def make_fig2() -> None:
 
     gs_d = gridspec.GridSpecFromSubplotSpec(1, 2, subplot_spec=gs[2, :], wspace=0.44)
     ax_d1 = fig.add_subplot(gs_d[0, 0])
-    seq_order = [
-        ("Arabidopsis_Chr1", 32.54),
-        ("Rice_Chr1", 43.93),
-        ("Soybean_ZH13_Chr01", 59.25),
-        ("CHM13_chrX_full", 154.26),
-        ("Wheat_Kronos_2A_full", 803.53),
-    ]
+    seq_order = list(sizes.sort_values().items())
     for t in tools:
         xs, ys, is_to = [], [], []
         for sid, mb in seq_order:
@@ -915,8 +906,8 @@ def make_fig2() -> None:
         for xi, yi, to_flag in zip(xs_a, ys_a, is_to):
             ax_d1.scatter([xi], [yi], color="white" if to_flag else TOOL_COLORS[t],
                           edgecolor=TOOL_COLORS[t], marker="^" if to_flag else "o", s=26, zorder=4, lw=1.0)
-    ax_d1.axhline(43200, color="#94A3B8", ls=":", lw=0.8)
-    ax_d1.text(36, 48000, "12 h limit", fontsize=6.5, color="#475569", fontfamily="Arial")
+    ax_d1.axhline(timeout, color="#94A3B8", ls=":", lw=0.8)
+    ax_d1.text(36, timeout*1.1, f"{timeout/3600:g} h limit", fontsize=6.5, color="#475569", fontfamily="Arial")
     ax_d1.set_xscale("log")
     ax_d1.set_yscale("log")
     ax_d1.set_xlim(25, 1050)
@@ -945,7 +936,7 @@ def make_fig2() -> None:
     ax_d2.set_yticklabels([TOOL_LABELS[t] for t in tools], fontsize=7.5)
     ax_d2.set_xlim(0, 108)
     ax_d2.set_xlabel("Peak memory usage (GB)")
-    ax_d2.set_title("Memory usage on wheat 2A (803.5 Mb)", loc="left")
+    ax_d2.set_title(f"Memory usage on wheat 2A ({sizes['Wheat_Kronos_2A_full']:.1f} Mb)", loc="left")
     despine(ax_d2)
     add_panel_label(ax_d2, "E", x=-0.18, y=1.08)
 
@@ -960,7 +951,7 @@ def make_fig3() -> None:
     s40 = pd.read_csv(work / "arabidopsis_40chr_summary.tsv", sep="\t")
     bip = pd.read_csv(work / "arabidopsis_chr4_bipartition.tsv", sep="\t")
     sp_div = pd.read_csv(work / "arabidopsis_spatial_divergence.tsv", sep="\t")
-    pub_dom = pd.read_csv(work / "published_cen178_domains.tsv", sep="\t")
+    pub_dom = pd.read_csv(work / "domain_intervals.tsv", sep="\t")
     ref_df = pd.read_csv(work / "refine/refine_summary.tsv", sep="\t").set_index(["sample", "chrom"])
 
     fig = plt.figure(figsize=(7.6, 8.6))
@@ -984,8 +975,8 @@ def make_fig3() -> None:
     }
 
     for p_idx, (chrom, let, title_txt, xlim_mb) in enumerate([
-        ("Chr4", "A", "CEN4 physical architecture (8 accessions)", 7.8),
-        ("Chr5", "B", "CEN5 ATHILA invasion polymorphism", 8.6),
+        ("Chr4", "A", f"CEN4 architecture ({len(accs_8)} accessions)", 7.8),
+        ("Chr5", "B", "CEN5 ATHILA-homologous REP", 8.6),
     ]):
         ax = fig.add_subplot(top_gs[p_idx])
         y_vals = np.arange(len(accs_8))[::-1]
@@ -1019,7 +1010,7 @@ def make_fig3() -> None:
             row_s = s40[(s40["sample"] == samp) & (s40["chrom"] == chrom)].iloc[0]
             if chrom == "Chr5":
                 ath_kb = int(round(row_s["ATHILA_bp"] / 1e3))
-                ax.text(span_mb + 0.10, yt, f"{ath_kb} kb ATHILA",
+                ax.text(span_mb + 0.10, yt, f"{ath_kb} kb",
                         va="center", ha="left", fontsize=6.1, fontfamily="Arial", color=PALETTE["rep"])
             elif int(row_s["n_published_CEN178_domains"]) >= 2:
                 ax.text(span_mb + 0.10, yt, "Split array",
@@ -1039,8 +1030,9 @@ def make_fig3() -> None:
                 patches.Patch(facecolor=ara_cols["SAT_C_001"], label="CEN178 subfamily I"),
                 patches.Patch(facecolor=ara_cols["SAT_C_007"], label="CEN178 subfamily II"),
                 patches.Patch(facecolor=ara_cols["5S_rDNA"], label="Pericentromeric 5S rDNA"),
-                patches.Patch(facecolor=ara_cols["CEN178_other"], label="Minor CEN178 HORs"),
-                patches.Patch(facecolor=ara_cols["ATHILA"], label="ATHILA retrotransposons"),
+                patches.Patch(facecolor=ara_cols["CEN178_other"], label="Other SAT"),
+                patches.Patch(facecolor=ara_cols["ATHILA"], label="ATHILA-homologous REP"),
+                patches.Patch(facecolor=ara_cols["REP_other"], label="Other REP"),
                 plt.Line2D([0], [0], color="#0F172A", lw=1.4, label="Published CEN178"),
             ]
             ax.legend(
@@ -1057,18 +1049,18 @@ def make_fig3() -> None:
     x5 = np.arange(len(chrs_5))
     rec_lists = [s40[s40["chrom"] == c]["CEN178_recall"].values * 100.0 for c in chrs_5]
     means_r = [float(np.mean(v)) for v in rec_lists]
-    ax_c.bar(x5, means_r, width=0.56, color="#DBEAFE", edgecolor=PALETTE["centatom"], lw=0.8)
+    ax_c.hlines(means_r, x5 - 0.28, x5 + 0.28, color="#1E293B", lw=1.1)
     for idx, vals in enumerate(rec_lists):
         jit = np.linspace(-0.14, 0.14, len(vals))
         ax_c.scatter(x5[idx] + jit, vals, s=16, color=PALETTE["centatom"], alpha=0.85, zorder=4)
-    ax_c.axhline(98.69, color="#475569", ls="--", lw=0.75)
-    ax_c.text(2.0, 81.8, "Mean = 98.7%\n(n = 40 chrs)", ha="center", va="bottom", fontsize=6.3, fontfamily="Arial",
+    ax_c.axhline(s40.CEN178_recall.mean()*100, color="#475569", ls="--", lw=0.75)
+    ax_c.text(2, 69.2, f"Interval: {s40.CEN178_recall.mean():.1%}\nSAT atoms: {s40.domain_SAT_recall.mean():.1%}\nCEN178-like: {s40.domain_CEN178_like_recall.mean():.1%}", ha="center", va="bottom", fontsize=6.3, fontfamily="Arial",
               bbox=dict(boxstyle="round,pad=0.2", facecolor="white", edgecolor="#CBD5E1", lw=0.5))
     ax_c.set_xticks(x5)
     ax_c.set_xticklabels(chrs_5, fontsize=6.9)
-    ax_c.set_ylim(80, 103)
-    ax_c.set_ylabel("Published CEN178 recall (%)")
-    ax_c.set_title("40-chr domain recall", loc="left")
+    ax_c.set_ylim(68, 103)
+    ax_c.set_ylabel("Domain coverage (%)")
+    ax_c.set_title("Interval recall", loc="left")
     despine(ax_c)
     add_panel_label(ax_c, "C", x=-0.26, y=1.06)
 
@@ -1096,24 +1088,20 @@ def make_fig3() -> None:
     # Panel E: Center minus edge divergence (CEN178 vs ATHILA) across Chr1-Chr5
     ax_e = fig.add_subplot(bot_gs[2])
     ax_e.axhline(0.0, color="#64748B", ls="--", lw=0.75)
-    we = 0.34
-    for ch_idx, (chn, col, lbl, off) in enumerate([
-        ("SAT", "#1D4ED8", "CEN178 satellites", -we / 2),
-        ("REP", PALETTE["rep"], "ATHILA retrotransposons", we / 2),
-    ]):
-        means_e, sems_e = [], []
-        for c in chrs_5:
-            vals = sp_div[(sp_div["chrom"] == c) & (sp_div["channel"] == chn)]["delta_center_minus_edge"].values
-            means_e.append(float(np.mean(vals)) if len(vals) else 0.0)
-            sems_e.append(float(np.std(vals, ddof=1) / np.sqrt(len(vals))) if len(vals) > 1 else 0.0)
-        ax_e.bar(x5 + off, means_e, yerr=sems_e, width=we, color=col, alpha=0.88,
-                 error_kw=dict(lw=0.7, ecolor="#1E293B", capsize=1.8), label=lbl)
-    ax_e.set_xticks(x5)
-    ax_e.set_xticklabels(chrs_5, fontsize=6.9)
-    ax_e.set_ylim(-0.024, 0.022)
+    for channel, color, label, offset in [("SAT", "#1D4ED8", "CEN178-like SAT", -0.18), ("REP", PALETTE["rep"], "ATHILA-homologous REP", 0.18)]:
+        subset = sp_div[sp_div.channel == channel]
+        for index, chrom in enumerate(chrs_5):
+            values = subset.loc[subset.chrom == chrom, "delta_center_minus_edge"]
+            if len(values):
+                positions = index + offset + np.linspace(-0.09, 0.09, len(values))
+                ax_e.scatter(positions, values, s=8, color=color, alpha=0.75)
+                ax_e.hlines(values.mean(), index + offset - 0.14, index + offset + 0.14, color=color, lw=1.4)
+        ax_e.scatter([], [], s=12, color=color, label=f"{label} (n={len(subset)})")
+    ax_e.set_xticks(x5, chrs_5, fontsize=6.9)
     ax_e.set_ylabel("Center minus edge dJC")
-    ax_e.set_title("Opposite spatial gradients", loc="left")
-    ax_e.legend(loc="upper left", fontsize=6.0, frameon=False)
+    ax_e.set_title("Within-core contrasts", loc="left")
+    ax_e.margins(y=0.22)
+    ax_e.legend(loc="upper left", fontsize=6, frameon=False, handletextpad=0.1, borderaxespad=0)
     despine(ax_e)
     add_panel_label(ax_e, "E", x=-0.24, y=1.06)
 
@@ -1127,8 +1115,8 @@ def make_fig4() -> None:
     work = ANALYSES_ROOT / "rice_pan12"
     dt12 = pd.read_csv(work / "nipponbare_12chr_dual_truth.tsv", sep="\t")
     p72 = pd.read_csv(work / "rice_72chr_pangenome_summary.tsv", sep="\t")
-    # Incorporate NOR-free homologous CEN9 SAT_bp for Nipponbare & ZS97 in the pan-rice CentO comparison matrix
-    guided_c9 = pd.read_csv(work / "chr9_guided/atomize/atomize_summary.tsv", sep="\t").set_index("sample")
+    guided_c9 = pd.read_table(work / "guided_summary.tsv").set_index("sample")
+    rice_colors = {"CentO": SAT_COL_DARK, "Other_SAT": "#80B6DE", "CRR": REP_COL_TERRA, "Other_REP": "#FACB99"}
 
     fig = plt.figure(figsize=(7.6, 8.5))
     outer = gridspec.GridSpec(
@@ -1154,7 +1142,7 @@ def make_fig4() -> None:
     spans_r, fastas_r = {}, {}
     for _, r in ref_r[ref_r["chrom"] == target_chr].iterrows():
         spans_r[str(r["sample"])] = (int(r["refined_start0"]), int(r["refined_end0"]))
-        fastas_r[str(r["sample"])] = Path(r["fasta_path"])
+        fastas_r[str(r["sample"])] = input_fasta(r["fasta_path"])
 
     syn_gs = gridspec.GridSpecFromSubplotSpec(
         1, 3, subplot_spec=outer[0],
@@ -1202,25 +1190,15 @@ def make_fig4() -> None:
         atoms_r[s] = _read_atoms_gz(work / f"atomize/atoms/{s}_{target_chr}.atoms.tsv.gz")
     M_r = tfidf_matrix(all_tiles, sample_rate=8)
 
-    d_edges = np.linspace(0.0, 0.12, 17)
+    d_edges = np.arange(18) * 0.0075
     d_cent = 0.5 * (d_edges[:-1] + d_edges[1:])
     d_bw = (d_edges[1] - d_edges[0]) * 0.86
-    # Precompute global max kb per bin across the 6 rows so all rows share ONE honest physical scale!
     row_hists = {}
-    max_bin_kb = 1.0
-    for s in leaf_ord:
-        h_sat = np.zeros(len(d_cent))
-        h_rep = np.zeros(len(d_cent))
-        for a in atoms_r[s]:
-            if a["div_jc"] >= 0.12:
-                continue
-            bi = min(len(d_cent) - 1, int(a["div_jc"] / (d_edges[1] - d_edges[0])))
-            if a["channel"] == "SAT":
-                h_sat[bi] += a["bp"] / 1e3
-            else:
-                h_rep[bi] += a["bp"] / 1e3
-        row_hists[s] = (h_sat, h_rep)
-        max_bin_kb = max(max_bin_kb, float((h_sat + h_rep).max()))
+    for sample, atoms in atoms_r.items():
+        row_hists[sample] = np.array([np.histogram([min(atom["div_jc"], 0.121) for atom in atoms if atom["family"] == family],
+                                                   bins=d_edges, weights=[atom["bp"] / 1e3 for atom in atoms if atom["family"] == family])[0]
+                                      for family in rice_colors])
+    max_bin_kb = max(hist.sum(axis=0).max() for hist in row_hists.values())
 
     for idx, s in enumerate(leaf_ord):
         yc = y_leaves[idx]
@@ -1234,20 +1212,18 @@ def make_fig4() -> None:
         for a in atoms_r[s]:
             xa = x_off + (a["start0"] - s0) / 1e3
             xb = x_off + (a["end0"] - s0) / 1e3
-            col = SAT_COL_DARK if a["channel"] == "SAT" else REP_COL_TERRA
+            col = rice_colors[a["family"]]
             ax_syn.add_patch(patches.Rectangle((xa, yc - track_h / 2), xb - xa, track_h, facecolor=col, edgecolor="none", zorder=3))
         ax_syn.add_patch(patches.Rectangle((x_off, yc - track_h / 2), L_kb, track_h, facecolor="none", edgecolor="#0F172A", lw=0.45, zorder=4))
 
-        # Unnormalized stacked physical kb histogram (shared scale across all 6 rows)
-        h_sat, h_rep = row_hists[s]
-        scale_h = 6.2 / max_bin_kb
-        y_base = yc - track_h / 2
-        ax_hist.bar(d_cent, h_sat * scale_h, width=d_bw, bottom=y_base, color=SAT_COL_DARK, edgecolor="none", zorder=2)
-        ax_hist.bar(d_cent, h_rep * scale_h, width=d_bw, bottom=y_base + h_sat * scale_h, color=REP_COL_TERRA, edgecolor="none", zorder=2)
-        ax_hist.plot([0, 0.12], [y_base, y_base], color="#CBD5E1", lw=0.4, zorder=1)
-        tot_sat_kb = int(round(sum(a["bp"] for a in atoms_r[s] if a["channel"] == "SAT") / 1e3))
-        ax_hist.text(0.118, y_base + 4.8, f"{tot_sat_kb} kb CentO", ha="right", va="center",
-                     fontsize=6.1, fontfamily="Arial", color="#1E293B")
+        base = yc - track_h / 2
+        bottom = np.full_like(d_cent, base)
+        for histogram, color in zip(row_hists[s], rice_colors.values()):
+            heights = histogram * 6.2 / max_bin_kb
+            ax_hist.bar(d_cent, heights, width=d_bw, bottom=bottom, color=color, edgecolor="none", zorder=2)
+            bottom += heights
+        ax_hist.axhline(base, color="#CBD5E1", lw=0.4)
+        ax_hist.text(0.127, base + 7.4, f"{row_hists[s][0].sum():.0f} kb CentO / {row_hists[s][:2].sum():.0f} SAT", ha="right", va="center", fontsize=6, fontfamily="Arial")
 
     for r_i in range(len(leaf_ord) - 1):
         y0_top = y_leaves[r_i] + track_h / 2
@@ -1272,17 +1248,16 @@ def make_fig4() -> None:
     add_panel_label(ax_syn, "B", x=0.12, y=1.03)
     ax_syn.legend(
         handles=[
-            patches.Patch(facecolor=SAT_COL_DARK, label="CentO tandem satellite"),
-            patches.Patch(facecolor=REP_COL_TERRA, label="CRR & retrotransposons"),
-            patches.Patch(facecolor="#7F8C9A", alpha=0.45, label="Syntenic block"),
+            *[patches.Patch(facecolor=color, label=label.replace("_", " ")) for label, color in rice_colors.items()],
+            patches.Patch(facecolor="#7F8C9A", alpha=0.45, label="Similar tiles"),
         ],
         loc="upper center", bbox_to_anchor=(0.56, 1.14), ncol=3, frameon=False, fontsize=6.4,
     )
 
     ax_hist.axvline(0.03, color="#475569", lw=0.55, ls="--", zorder=4)
-    ax_hist.set_xlim(0.0, 0.122)
-    ax_hist.set_xticks([0.00, 0.04, 0.08, 0.12])
-    ax_hist.set_xlabel("Divergence (shared kb scale)", fontsize=6.9)
+    ax_hist.set_xlim(0, 0.13)
+    ax_hist.set_xticks([0, 0.04, 0.08, 0.12375], ["0", "0.04", "0.08", "≥0.12"])
+    ax_hist.set_xlabel("Template dJC (shared kb scale)", fontsize=6.9)
     for sp in ("top", "right", "left"):
         ax_hist.spines[sp].set_visible(False)
     ax_hist.tick_params(left=False, labelleft=False, labelsize=6.5)
@@ -1299,11 +1274,12 @@ def make_fig4() -> None:
     cento_kb = dt_ord["cento_array_bp"].values / 1e3
     spill_kb = dt_ord["cenh3_non_cento_spillover_bp"].values / 1e3
     ax_d.bar(x12 - w12 / 2, cento_kb, width=w12, color=SAT_COL_DARK, label="CentO satellite array")
-    ax_d.bar(x12 + w12 / 2, spill_kb, width=w12, color=PALETTE["truth"], label="Non-CentO CENH3 spillover")
-    ax_d.axhline(250, color="#64748B", ls=":", lw=0.8)
-    ax_d.text(5.5, 980, "Dotted line: 250 kb CentO", ha="center", va="center", fontsize=6.1, fontfamily="Arial",
+    ax_d.bar(x12 + w12 / 2, spill_kb, width=w12, color=PALETTE["truth"], label="CENH3 outside array")
+    split_kb = 250
+    ax_d.axhline(split_kb, color="#64748B", ls=":", lw=0.8)
+    ax_d.text(5.5, 980, f"Empirical split: {split_kb} kb", ha="center", va="center", fontsize=6.1, fontfamily="Arial",
               color="#475569", bbox=dict(boxstyle="round,pad=0.18", facecolor="white", edgecolor="#CBD5E1", lw=0.5))
-    for idx in (3, 4, 6, 7):  # Chr4, Chr5, Chr7, Chr8
+    for idx in np.flatnonzero(cento_kb < split_kb):
         pct_sp = int(round(dt_ord.iloc[idx]["cenh3_spillover_pct"]))
         y_lbl = (max(spill_kb[idx], cento_kb[idx]) + 32) if idx == 6 else (spill_kb[idx] + 22)
         ax_d.text(x12[idx] + w12 / 2, y_lbl, f"{pct_sp}%", ha="center", va="bottom",
@@ -1312,7 +1288,7 @@ def make_fig4() -> None:
     ax_d.set_xticklabels([f"Chr{i}" for i in range(1, 13)], fontsize=6.3, rotation=38, ha="right")
     ax_d.set_ylim(0, 1350)
     ax_d.set_ylabel("Physical span in Nipponbare (kb)")
-    ax_d.set_title("CENH3 spills into CRR when CentO < 250 kb", loc="left")
+    ax_d.set_title("Nipponbare: CENH3 outside CentO", loc="left")
     ax_d.legend(loc="upper left", fontsize=6.2, frameon=False)
     despine(ax_d)
     add_panel_label(ax_d, "D", x=-0.20, y=1.06)
@@ -1321,24 +1297,22 @@ def make_fig4() -> None:
     ax_e = fig.add_subplot(bot_gs[1])
     acc_order = ["Nipponbare", "T197", "ZS97", "MH63", "ZH8015", "93-11"]
     chr_order = [f"Chr{i}" for i in range(1, 13)]
-    piv_sat = p72.pivot(index="sample", columns="chrom", values="SAT_bp").loc[acc_order, chr_order] / 1e3
-    # Use homologous CEN9 SAT_bp for Nipponbare & ZS97 (marking Chr9* NOR in legend/caption)
-    piv_sat.loc["Nipponbare", "Chr9"] = float(guided_c9.loc["Nipponbare", "sat_bp"]) / 1e3
-    piv_sat.loc["ZS97", "Chr9"] = float(guided_c9.loc["ZS97", "sat_bp"]) / 1e3
-
+    piv_sat = p72.pivot(index="sample", columns="chrom", values="CentO_bp").loc[acc_order, chr_order] / 1e3
+    piv_sat["9g"] = guided_c9.CentO_bp / 1e3
     mat_r = piv_sat.values
-    im_r = ax_e.imshow(mat_r, cmap="Blues", vmin=0, vmax=1320, aspect="auto")
+    im_r = ax_e.imshow(mat_r, cmap="Blues", vmin=0, vmax=np.nanmax(mat_r), aspect="auto")
     for i in range(mat_r.shape[0]):
         for j in range(mat_r.shape[1]):
             v = mat_r[i, j]
-            ax_e.text(j, i, f"{int(round(v))}", ha="center", va="center", fontsize=6.0, fontfamily="Arial",
-                      color="white" if v >= 680 else "#0F172A")
+            if np.isfinite(v):
+                ax_e.text(j, i, "<1" if 0 < v < 1 else f"{v:.0f}", ha="center", va="center", fontsize=6, fontfamily="Arial",
+                          color="white" if v >= np.nanmax(mat_r)*0.55 else "#0F172A")
     ax_e.axhline(1.5, color="#F97316", lw=1.2, ls="--")
     ax_e.set_yticks(range(len(acc_order)))
     ax_e.set_yticklabels(acc_order, fontsize=6.8)
-    ax_e.set_xticks(range(12))
-    ax_e.set_xticklabels([c if c != "Chr9" else "Chr9*" for c in chr_order], fontsize=6.3, rotation=38, ha="right")
-    ax_e.set_title("Pan-rice CentO satellite mass across 72 centromeres (kb)", loc="left")
+    ax_e.set_xticks(range(len(piv_sat.columns)), [*range(1, 13), "9g"], fontsize=6.3)
+    ax_e.set_xlabel("Primary chromosome calls 1–12; 9g = guided Chr9")
+    ax_e.set_title("CentO-homologous SAT (kb)", loc="left")
     cb_r = fig.colorbar(im_r, ax=ax_e, fraction=0.040, pad=0.025)
     cb_r.ax.tick_params(labelsize=6.2)
     add_panel_label(ax_e, "E", x=-0.22, y=1.06)
@@ -1352,9 +1326,9 @@ def make_fig4() -> None:
 def make_fig5() -> None:
     wheat_2a6a = CENTATOM_ROOT / "examples/wheat_12acc_2A_6A"
     wheat_all14 = CENTATOM_ROOT / "examples/wheat_12acc_all14"
-    chr_sum = pd.read_csv(wheat_all14 / "all14_chromosome_summary.tsv", sep="\t")
+    genome = pd.read_table(wheat_all14 / "all14_pangenome_mantel.tsv").set_index("method").loc["div_hist_unit_l1"]
+    chr_sum = pd.read_table(ANALYSES_ROOT / "wheat_pan14_summaries/unit_l1_mantel.tsv")
     npz_all = np.load(wheat_all14 / "all14_pangenome_distances.npz")
-    unnorm_hist = pd.read_csv(ANALYSES_ROOT / "wheat_pan14_summaries/wheat_168_unnormalized_djc_histograms.tsv", sep="\t")
     turnover_all = pd.read_csv(wheat_all14 / "compare/turnover_by_sample.tsv", sep="\t")
 
     fig = plt.figure(figsize=(7.6, 9.8))
@@ -1383,7 +1357,7 @@ def make_fig5() -> None:
         for r in csv.DictReader(fh, delimiter="\t"):
             if r["chrom"] == "2A":
                 core_spans[r["sample"]] = (int(r["start0"]), int(r["end0"]))
-                core_fastas[r["sample"]] = Path(r["fasta_path"])
+                core_fastas[r["sample"]] = input_fasta(r["fasta_path"])
 
     atoms_by_sample = {}
     cluster_bp: dict[str, int] = {}
@@ -1449,8 +1423,6 @@ def make_fig5() -> None:
     for s in leaf_order:
         stacks = [np.zeros(20) for _ in range(len(top_clusters) + 1)]
         for a in atoms_by_sample[s]:
-            if a["div_jc"] >= 0.10:
-                continue
             bi = min(19, int(a["div_jc"] / 0.005))
             mb = a["bp"] / 1e6
             if a["cluster"] in top_clusters:
@@ -1529,9 +1501,10 @@ def make_fig5() -> None:
     ax_syn.tick_params(left=False)
     add_panel_label(ax_syn, "B", x=0.14, y=1.02)
 
-    leg_syn = [patches.Patch(facecolor=cmap_cluster[c], label=WHEAT_CLUSTER_BIO.get(c, c)) for c in top_clusters]
-    leg_syn.append(patches.Patch(facecolor="#7F8C9A", alpha=0.45, label="Collinear"))
-    leg_syn.append(patches.Patch(facecolor="#C86D51", alpha=0.55, label="Inverted"))
+    cluster_labels = wheat_cluster_labels(wheat_2a6a)
+    leg_syn = [patches.Patch(facecolor=cmap_cluster[c], label=cluster_labels[c]) for c in top_clusters]
+    leg_syn.append(patches.Patch(facecolor="#7F8C9A", alpha=0.45, label="Same order"))
+    leg_syn.append(patches.Patch(facecolor="#C86D51", alpha=0.55, label="Reverse order"))
     ax_syn.legend(
         handles=leg_syn, loc="upper center", bbox_to_anchor=(0.56, 1.14),
         ncol=3, frameon=False, fontsize=6.2, handlelength=0.95, columnspacing=0.85,
@@ -1539,7 +1512,7 @@ def make_fig5() -> None:
 
     ax_mb.axvline(0.03, color="#475569", lw=0.55, ls="--", zorder=4)
     ax_mb.set_xlim(0.0, 0.102)
-    ax_mb.set_xticks([0.00, 0.03, 0.06, 0.09])
+    ax_mb.set_xticks([0, 0.03, 0.06, 0.0975], ["0", "0.03", "0.06", "≥0.095"])
     ax_mb.set_xlabel("dJC (unnormalized Mb)", fontsize=6.8)
     for sp in ("top", "right", "left"):
         ax_mb.spines[sp].set_visible(False)
@@ -1594,7 +1567,7 @@ def make_fig5() -> None:
     for a in tgt_atoms:
         tj = min(nt - 1, max(0, int((0.5 * (a["start0"] + a["end0"]) - tgt_s0) // t100)))
         x0, x1 = t_off + (a["start0"] - tgt_s0) / 1e6, t_off + (a["end0"] - tgt_s0) / 1e6
-        col = (GAIN_COL if a["cluster"] == "REP_C_001" else (REP_COL_TERRA if a["cluster"] == "REP_C_002" else "#5C8374")) if tgt_unm[tj] else CONSERVED_COL
+        col = GAIN_COL if tgt_unm[tj] else CONSERVED_COL
         ax_d.add_patch(patches.Rectangle((x0, y_tgt), x1 - x0, tr_h, facecolor=col, edgecolor="none", zorder=3))
     ax_d.add_patch(patches.Rectangle((t_off, y_tgt), t_len_mb, tr_h, facecolor="none", edgecolor="#0F172A", lw=0.5, zorder=4))
     for tj in range(nt):
@@ -1614,8 +1587,8 @@ def make_fig5() -> None:
     half_x = max(r_len_mb, t_len_mb) * 0.52
     ax_d.text(-half_x - 0.14, y_ref + tr_h / 2, f"Zavitan chr2A\n({r_len_mb:.2f} Mb, wild)", ha="right", va="center", fontsize=6.7, fontfamily="Arial")
     ax_d.text(-half_x - 0.14, y_tgt + tr_h / 2, f"XM000719 chr2A\n({t_len_mb:.2f} Mb, durum)", ha="right", va="center", fontsize=6.7, fontfamily="Arial")
-    ax_d.text(r_off + r_len_mb + 0.15, y_ref + tr_h / 2, f"Wild-only lost: {ref_unm.sum()*0.1:.1f} Mb", fontsize=6.6, fontfamily="Arial", color=LOSS_COL, va="center")
-    ax_d.text(t_off + t_len_mb + 0.15, y_tgt + tr_h / 2, f"Newly inserted: {tgt_unm.sum()*0.1:.1f} Mb", fontsize=6.6, fontfamily="Arial", color=GAIN_COL, va="center")
+    ax_d.text(r_off + r_len_mb + 0.15, y_ref + tr_h / 2, f"Unmatched: {(re_arr - rs_arr)[ref_unm].sum()/1e6:.2f} Mb", fontsize=6.6, fontfamily="Arial", color=LOSS_COL, va="center")
+    ax_d.text(t_off + t_len_mb + 0.15, y_tgt + tr_h / 2, f"Unmatched: {(te_arr - ts_arr)[tgt_unm].sum()/1e6:.2f} Mb", fontsize=6.6, fontfamily="Arial", color=GAIN_COL, va="center")
     ax_d.set_xlim(-half_x - 1.55, half_x + 2.05)
     ax_d.set_ylim(0.08, 0.96)
     ax_d.set_xticks(np.arange(-6, 7, 2))
@@ -1623,7 +1596,7 @@ def make_fig5() -> None:
     for sp in ("top", "right", "left"):
         ax_d.spines[sp].set_visible(False)
     ax_d.set_xlabel("Pairwise Zavitan vs XM000719 chr2A coordinate (Mb)", fontsize=7.1)
-    ax_d.set_title("Physical localization of retrotransposon insertions and deletions during domestication", loc="left")
+    ax_d.set_title("Reverse-order similarity blocks and unmatched sequence tracts", loc="left")
     add_panel_label(ax_d, "D", x=-0.06, y=1.05)
 
     # ------------------------------------------------------------------
@@ -1652,7 +1625,7 @@ def make_fig5() -> None:
     xs_line = np.linspace(gx.min(), gx.max(), 50)
     ax_e.plot(xs_line, slope * xs_line + intercept, color="#0F172A", lw=1.05, ls="--")
     ax_e.text(
-        0.04, 0.94, "168 centromeres\nMantel r = 0.79 (P = 0.001)",
+        0.04, 0.94, f"{len(turnover_all)} intervals\nMantel r = {genome.mantel_r:.2f} (P = {genome.mantel_p:.3f})",
         transform=ax_e.transAxes, fontsize=6.3, fontfamily="Arial", va="top", color="#0F172A",
         bbox=dict(boxstyle="round,pad=0.22", facecolor="white", edgecolor="#CBD5E1", lw=0.5),
     )
@@ -1661,30 +1634,25 @@ def make_fig5() -> None:
     ax_e.scatter([], [], color=PALETTE["free_threshing"], s=16, label="Domesticated")
     ax_e.legend(loc="lower right", fontsize=6.0)
     ax_e.set_xlabel("Nuclear gene divergence")
-    ax_e.set_ylabel("Pan-centromere divergence")
+    ax_e.set_ylabel("Mean unit-normalized L1")
     ax_e.set_title("Genome-wide concordance", loc="left")
     despine(ax_e)
     add_panel_label(ax_e, "E", x=-0.22, y=1.06)
 
     ax_f = fig.add_subplot(bot_gs[1])
-    cs_sorted = chr_sum.sort_values("div_hist_unit_l1_mantel_r", ascending=True).reset_index(drop=True)
-    y_m = np.arange(len(cs_sorted))
-    r_vals = cs_sorted["div_hist_unit_l1_mantel_r"].values
-    p_vals = cs_sorted["div_hist_unit_l1_mantel_p"].values
-    c_names = cs_sorted["chrom"].tolist()
-    cols_m = [PALETTE["centatom"] if p < 0.01 else ("#60A5FA" if p < 0.05 else "#94A3B8") for p in p_vals]
+    ordered = chr_sum.sort_values("mantel_r").reset_index(drop=True)
     ax_f.axvline(0, color="#64748B", lw=0.75, ls="--")
-    ax_f.hlines(y_m, 0, r_vals, color=cols_m, lw=1.7)
-    ax_f.scatter(r_vals, y_m, color=cols_m, s=20, zorder=4)
-    for idx, (rv, pv) in enumerate(zip(r_vals, p_vals)):
-        sig = "**" if pv < 0.01 else ("*" if pv < 0.05 else "")
-        if sig:
-            ax_f.text(rv + 0.025, y_m[idx], sig, va="center", ha="left", fontsize=6.5, fontfamily="Arial", color="#0F172A")
-    ax_f.set_yticks(y_m)
-    ax_f.set_yticklabels(c_names, fontsize=6.3)
-    ax_f.set_xlim(-0.25, 0.96)
-    ax_f.set_xlabel("Mantel r vs chromosomal genes")
-    ax_f.set_title("All-14 lineage decoupling", loc="left")
+    for index, row in ordered.iterrows():
+        color = PALETTE["centatom"] if row.mantel_q < 0.05 else "#64748B"
+        ax_f.hlines(index, 0, row.mantel_r, color=color, lw=1.4)
+        ax_f.scatter(row.mantel_r, index, s=12, color=color)
+        ax_f.scatter(row.spearman_rho, index, marker="|", color=REP_COL_TERRA, s=30)
+        ax_f.text(1.28, index, f"{row.mantel_q:.3f}", ha="right", va="center", fontsize=6, color=color)
+    ax_f.set_yticks(ordered.index, ordered.chrom, fontsize=6.3)
+    ax_f.set_xlim(-0.25, 1.32)
+    ax_f.set_xticks([0, 0.4, 0.8])
+    ax_f.set_xlabel("Pearson r (dot), Spearman ρ (tick)", fontsize=6.5)
+    ax_f.set_title("Gene concordance      BH q", loc="left", fontsize=7.2)
     despine(ax_f)
     add_panel_label(ax_f, "F", x=-0.20, y=1.06)
 
@@ -1693,14 +1661,14 @@ def make_fig5() -> None:
     tv_6a_net = (tv_6a["Creation_Mb"] - tv_6a["Destruction_Mb"]).sort_values()
     ord_6a = tv_6a_net.index.tolist()
     y_pos6 = np.arange(len(ord_6a))
-    ax_g.barh(y_pos6, -tv_6a.loc[ord_6a, "Destruction_Mb"].values, height=0.58, color=LOSS_COL, label="Lost (−Mb)")
-    ax_g.barh(y_pos6, tv_6a.loc[ord_6a, "Creation_Mb"].values, height=0.58, color=REP_COL_TERRA, label="Gained (+Mb)")
+    ax_g.barh(y_pos6, -tv_6a.loc[ord_6a, "Destruction_Mb"].values, height=0.58, color=LOSS_COL, label="Destruction")
+    ax_g.barh(y_pos6, tv_6a.loc[ord_6a, "Creation_Mb"].values, height=0.58, color=REP_COL_TERRA, label="Creation")
     ax_g.scatter(tv_6a_net.values, y_pos6, s=13, marker="D", color="#0F172A", zorder=4)
     ax_g.axvline(0.0, color="#0F172A", lw=0.6)
     zav_y = ord_6a.index("Zavitan")
     ax_g.annotate(
-        "Zavitan 6A\n+4.9 Mb burst",
-        xy=(4.85, zav_y), xytext=(-5.4, zav_y - 3.0),
+        f"Zavitan 6A\n+{tv_6a.loc['Zavitan', 'Creation_Mb']:.2f} − {tv_6a.loc['Zavitan', 'Destruction_Mb']:.2f}\n= {tv_6a_net['Zavitan']:+.2f} Mb",
+        xy=(tv_6a_net["Zavitan"], zav_y), xytext=(-5.6, zav_y - 3.0),
         arrowprops=dict(arrowstyle="->", color="#0F172A", lw=0.7),
         fontsize=6.1, fontfamily="Arial", color="#0F172A",
         bbox=dict(boxstyle="round,pad=0.18", facecolor="white", edgecolor="#CBD5E1", lw=0.5),
@@ -1710,7 +1678,7 @@ def make_fig5() -> None:
     ax_g.set_xlim(-6.0, 5.5)
     ax_g.set_xticks([-5.0, 0.0, 4.5])
     ax_g.set_xlabel("Chr 6A flux vs wild mean (Mb)")
-    ax_g.set_title("Episodic Cereba burst", loc="left")
+    ax_g.set_title("6A unmatched mass", loc="left")
     ax_g.legend(loc="lower right", frameon=False, fontsize=6.0)
     despine(ax_g)
     add_panel_label(ax_g, "G", x=-0.26, y=1.06)
@@ -1725,7 +1693,7 @@ def make_fig6() -> None:
     work = ANALYSES_ROOT / "soybean_pan20"
     fish_dir = work / "fish_panels"
     p80 = pd.read_csv(work / "soybean_80chr_pangenome_summary.tsv", sep="\t")
-    enc_df = pd.read_csv(work / "enc_vs_retained_summary.tsv", sep="\t")
+    enc_df = pd.read_csv(work / "soybean_loci.tsv", sep="\t")
 
     fig = plt.figure(figsize=(7.6, 8.8))
     outer = gridspec.GridSpec(
@@ -1772,7 +1740,7 @@ def make_fig6() -> None:
     s_accs = ["ZH13", "Wm82", "SoyC01", "Jack"]
     s_chrs = [f"Chr{i:02d}" for i in range(1, 21)]
     piv_soy = p80.pivot(index="sample", columns="chrom", values="SAT_bp").loc[s_accs, s_chrs] / 1e6
-    im_s = ax_c.imshow(piv_soy.values, cmap="Blues", vmin=0, vmax=float(np.percentile(piv_soy.values, 96)), aspect="auto")
+    im_s = ax_c.imshow(piv_soy.values, cmap="Blues", vmin=0, vmax=float(piv_soy.values.max()), aspect="auto")
     # Highlight repositioned chromosomes (Chr08, Chr09, Chr13, Chr18)
     for rep_c in (7, 8, 12, 17):
         ax_c.add_patch(patches.Rectangle((rep_c - 0.5, -0.5), 1.0, 4.0, facecolor="none", edgecolor="#BE123C", lw=1.1))
@@ -1781,184 +1749,89 @@ def make_fig6() -> None:
     ax_c.set_xticks(range(20))
     ax_c.set_xticklabels([f"{i}" for i in range(1, 21)], fontsize=6.1)
     ax_c.set_xlabel("Soybean chromosome (1–20; red boxes: repositioned ENCs)", fontsize=6.8)
-    ax_c.set_title("Physical CentGm arrays across 80 chromosomes (Mb)", loc="left", fontsize=7.4)
+    ax_c.set_title("Assigned SAT per chromosome (Mb)", loc="left", fontsize=7.4)
     cb_s = fig.colorbar(im_s, ax=ax_c, fraction=0.042, pad=0.03)
     cb_s.ax.tick_params(labelsize=6.2)
     add_panel_label(ax_c, "C", x=-0.16, y=1.06)
 
-    # ------------------------------------------------------------------
-    # Row 2 (Panel D): Evolutionary Progression of Recent Centromere Repositioning (Chr09, Chr18, Chr08)
-    # ------------------------------------------------------------------
-    mid_gs = gridspec.GridSpecFromSubplotSpec(1, 3, subplot_spec=outer[1], wspace=0.28)
-    enc_idx = enc_df.set_index("locus_id")
+    p80_idx = p80.set_index(["sample", "chrom"])
+    bands = gridspec.GridSpecFromSubplotSpec(1, 4, subplot_spec=outer[1], wspace=0.52)
+    for index, chrom in enumerate(sorted(enc_df.chrom.unique())):
+        axis = fig.add_subplot(bands[index])
+        subset = enc_df[enc_df.chrom == chrom]
+        accessions = list(subset.accession.unique())
+        for level, accession in enumerate(accessions):
+            acc_rows = subset[subset.accession == accession]
+            has_retained = any("retained" in r.locus_id for r in acc_rows.itertuples())
+            if not has_retained and (accession, chrom) in p80_idx.index:
+                plat = p80_idx.loc[(accession, chrom)]
+                axis.barh(level + 0.12, float(plat.core_bp) / 1e6, left=float(plat.refined_start0) / 1e6,
+                          height=0.20, color=SAT_COL_DARK)
+            for locus in acc_rows.itertuples():
+                retained = "retained" in locus.locus_id
+                axis.barh(level + (0.12 if retained else -0.12), locus.span_bp/1e6, left=locus.start0/1e6,
+                          height=0.20, color=SAT_COL_DARK if retained else REP_COL_TERRA)
+        axis.set_yticks(range(len(accessions)), accessions, fontsize=6.3)
+        axis.set_ylim(-0.45, len(accessions)-0.55)
+        axis.set_xlabel(f"{chrom} (Mb)", fontsize=7)
+        axis.xaxis.set_major_locator(plt.MaxNLocator(4))
+        axis.tick_params(labelsize=6.3)
+        despine(axis)
+        if index == 0:
+            add_panel_label(axis, "D", x=-0.29, y=1.10)
+            axis.set_title("Schematic domain architecture of active CENH3 vs. CentGm platforms", loc="left", pad=13, fontsize=7.6)
+        if index == 3:
+            axis.legend(handles=[patches.Patch(facecolor=REP_COL_TERRA, label="CENH3"), patches.Patch(facecolor=SAT_COL_DARK, label="CentGm")],
+                        loc="lower right", bbox_to_anchor=(1.05, 1.02), ncol=2, frameon=False, fontsize=6.3)
 
-    # Stage 1: Chr09 partial shift (Wm82) -> adjacent left shift (ZH13)
-    ax_d1 = fig.add_subplot(mid_gs[0])
-    for y_tr, lbl_t, gm_s, gm_e, cen_c, cen_w, cen_col, note_t in [
-        (5.5, "Wm82 Chr09", 24.15, 25.65, 24.18, 0.35, "#D97706", "Partial overlap"),
-        (1.6, "ZH13 Chr09", 24.05, 25.85, 23.55, 0.32, "#BE123C", "Shifted left (ENC)"),
-    ]:
-        ax_d1.add_patch(patches.FancyBboxPatch((22.6, y_tr), 3.8, 0.55, boxstyle="round,pad=0,rounding_size=0.18",
-                                               facecolor="#E2E8F0", edgecolor="#64748B", lw=0.7))
-        ax_d1.add_patch(patches.Rectangle((gm_s, y_tr), gm_e - gm_s, 0.55, facecolor=SAT_COL_DARK, edgecolor="none"))
-        xc = np.linspace(cen_c - 0.85, cen_c + 0.85, 70)
-        yc = y_tr + 0.55 + 1.05 * np.exp(-0.5 * ((xc - cen_c) / cen_w) ** 2)
-        ax_d1.fill_between(xc, y_tr + 0.55, yc, color=cen_col, alpha=0.45)
-        ax_d1.plot(xc, yc, color=cen_col, lw=1.1)
-        ax_d1.text(22.65, y_tr - 0.58, f"{lbl_t}: {note_t}", fontsize=6.3, fontweight="bold", fontfamily="Arial", color="#0F172A")
-    ax_d1.set_xlim(22.4, 26.6)
-    ax_d1.set_ylim(0.4, 7.8)
-    ax_d1.set_yticks([])
-    ax_d1.spines["left"].set_visible(False)
-    despine(ax_d1)
-    ax_d1.set_xlabel("Chr09 coordinate (Mb)")
-    ax_d1.set_title("1. Incipient lateral shift (Chr09)", loc="left", fontsize=7.3)
-    add_panel_label(ax_d1, "D", x=-0.08, y=1.06)
-
-    # Stage 2: Chr18 complete flanking relocation right of CentGm in both ZH13 & Wm82
-    ax_d2 = fig.add_subplot(mid_gs[1])
-    for y_tr, lbl_t, gm_s, gm_e, cen_c in [
-        (5.5, "Wm82 Chr18", 32.95, 34.00, 34.85),
-        (1.6, "ZH13 Chr18", 32.50, 33.55, 34.30),
-    ]:
-        ax_d2.add_patch(patches.FancyBboxPatch((32.1, y_tr), 3.9, 0.55, boxstyle="round,pad=0,rounding_size=0.18",
-                                               facecolor="#E2E8F0", edgecolor="#64748B", lw=0.7))
-        ax_d2.add_patch(patches.Rectangle((gm_s, y_tr), gm_e - gm_s, 0.55, facecolor=SAT_COL_DARK, edgecolor="none"))
-        xc = np.linspace(cen_c - 0.85, cen_c + 0.85, 70)
-        yc = y_tr + 0.55 + 1.05 * np.exp(-0.5 * ((xc - cen_c) / 0.36) ** 2)
-        ax_d2.fill_between(xc, y_tr + 0.55, yc, color="#BE123C", alpha=0.42)
-        ax_d2.plot(xc, yc, color="#BE123C", lw=1.1)
-        ax_d2.text(32.15, y_tr - 0.58, f"{lbl_t}: ENC right of CentGm", fontsize=6.3, fontweight="bold", fontfamily="Arial", color="#0F172A")
-    ax_d2.set_xlim(31.9, 36.2)
-    ax_d2.set_ylim(0.4, 7.8)
-    ax_d2.set_yticks([])
-    ax_d2.spines["left"].set_visible(False)
-    despine(ax_d2)
-    ax_d2.set_xlabel("Chr18 coordinate (Mb)")
-    ax_d2.set_title("2. Flanking relocation (Chr18)", loc="left", fontsize=7.3)
-
-    # Stage 3: Chr08 3.7 Mb jump in SoyC01 with intact >1.0 Mb CentGm92 paleocentromere
-    ax_d3 = fig.add_subplot(mid_gs[2])
-    gm_soyc_mb = float(enc_idx.loc["SoyC01_Chr08_retained_CentGm", "SAT_bp"]) / 1e6
-    for y_tr, lbl_t, gm_s, gm_e, cen_c, cen_col, note_t in [
-        (5.5, "ZH13 Chr08", 29.35, 31.10, 29.85, "#D97706", "Native CENH3"),
-        (1.6, "SoyC01 Chr08", 29.36, 31.36, 26.10, "#BE123C", f"3.7 Mb jump ({gm_soyc_mb:.1f} Mb retained)"),
-    ]:
-        ax_d3.add_patch(patches.FancyBboxPatch((24.6, y_tr), 7.4, 0.55, boxstyle="round,pad=0,rounding_size=0.18",
-                                               facecolor="#E2E8F0", edgecolor="#64748B", lw=0.7))
-        ax_d3.add_patch(patches.Rectangle((gm_s, y_tr), gm_e - gm_s, 0.55, facecolor=SAT_COL_DARK, edgecolor="none"))
-        xc = np.linspace(cen_c - 0.95, cen_c + 0.95, 70)
-        yc = y_tr + 0.55 + 1.05 * np.exp(-0.5 * ((xc - cen_c) / 0.40) ** 2)
-        ax_d3.fill_between(xc, y_tr + 0.55, yc, color=cen_col, alpha=0.45)
-        ax_d3.plot(xc, yc, color=cen_col, lw=1.1)
-        ax_d3.text(24.65, y_tr - 0.58, f"{lbl_t}: {note_t}", fontsize=6.2, fontweight="bold", fontfamily="Arial", color="#0F172A")
-    ax_d3.add_patch(patches.Polygon([(29.35, 5.5), (31.10, 5.5), (31.36, 2.15), (29.36, 2.15)],
-                                    closed=True, facecolor=SAT_COL_DARK, alpha=0.20, edgecolor="none"))
-    ax_d3.annotate("", xy=(26.3, 3.0), xytext=(29.5, 5.4),
-                   arrowprops=dict(arrowstyle="-|>,head_length=0.45,head_width=0.28", color="#BE123C", lw=1.3, ls="--", connectionstyle="arc3,rad=-0.2"))
-    ax_d3.set_xlim(24.3, 32.3)
-    ax_d3.set_ylim(0.4, 7.8)
-    ax_d3.set_yticks([])
-    ax_d3.spines["left"].set_visible(False)
-    despine(ax_d3)
-    ax_d3.set_xlabel("Chr08 coordinate (Mb)")
-    ax_d3.set_title("3. Saltatory jump & paleocentromere", loc="left", fontsize=7.3)
-
-    # ------------------------------------------------------------------
-    # Row 3: Panel E (Native vs Retained Paleocentromere vs New ENC Repeat Composition) & Panel F (Un-eroded Divergence Proof of Recent Repositioning)
-    # ------------------------------------------------------------------
     bot_gs = gridspec.GridSpecFromSubplotSpec(1, 2, subplot_spec=outer[2], width_ratios=[1.22, 0.98], wspace=0.34)
 
     ax_e = fig.add_subplot(bot_gs[0])
-    lib_soy = pd.read_csv(work / "build-lib/centatom_lib_meta.tsv", sep="\t")
-    centgm_clusters = set()
-    for _, lr in lib_soy[lib_soy["channel"] == "SAT"].iterrows():
-        per = float(lr["period_bp"]) if pd.notna(lr["period_bp"]) else 0.0
-        kf = str(lr.get("known_family", "") or "")
-        if "CentGm" in kf or any(abs(per - p0) <= 6.0 for p0 in (91.5, 183.0, 273.0, 366.0, 413.0, 444.0, 549.0, 642.0, 732.0, 824.0, 915.0)):
-            centgm_clusters.add(str(lr["cluster"]))
-
-    disp_order = [
-        ("ZH13_Chr08_native_CENH3", "Chr08", "ZH13 Chr08 (native)"),
-        ("ZH13_Chr13_native_CENH3", "Chr13", "ZH13 Chr13 (native)"),
-        ("Wm82_Chr09_partial_CENH3", "Chr09", "Wm82 Chr09 (partial shift)"),
-        ("Wm82_Chr13_retained_CentGm", "Chr13", "Wm82 Chr13 (retained CentGm)"),
-        ("ZH13_Chr09_retained_CentGm", "Chr09", "ZH13 Chr09 (retained CentGm)"),
-        ("ZH13_Chr18_retained_CentGm", "Chr18", "ZH13 Chr18 (retained CentGm)"),
-        ("Wm82_Chr18_retained_CentGm", "Chr18", "Wm82 Chr18 (retained CentGm)"),
-        ("SoyC01_Chr08_retained_CentGm", "Chr08", "SoyC01 Chr08 (retained CentGm)"),
-        ("ZH13_Chr09_ENC_CENH3", "Chr09", "ZH13 Chr09 (new ENC)"),
-        ("ZH13_Chr18_ENC_CENH3", "Chr18", "ZH13 Chr18 (new ENC)"),
-        ("Wm82_Chr18_ENC_CENH3", "Chr18", "Wm82 Chr18 (new ENC)"),
-        ("Wm82_Chr13_ENC_CENH3", "Chr13", "Wm82 Chr13 (new ENC)"),
-        ("SoyC01_Chr08_ENC_CENH3", "Chr08", "SoyC01 Chr08 (new ENC)"),
-    ]
-    ye = np.arange(len(disp_order))[::-1]
-    gm_p, ncgm_p, rep_p = [], [], []
-    for lid, ch_s, _ in disp_order:
-        span_b = float(enc_idx.loc[lid, "span_bp"])
-        ats_l = _read_atoms_gz(work / f"enc_atomize/atoms/{lid}_{ch_s}.atoms.tsv.gz")
-        gm_b = sum(a["bp"] for a in ats_l if a["channel"] == "SAT" and a["cluster"] in centgm_clusters)
-        nc_b = sum(a["bp"] for a in ats_l if a["channel"] == "SAT" and a["cluster"] not in centgm_clusters)
-        rp_b = sum(a["bp"] for a in ats_l if a["channel"] == "REP")
-        gm_p.append(100.0 * gm_b / span_b)
-        ncgm_p.append(100.0 * nc_b / span_b)
-        rep_p.append(100.0 * rp_b / span_b)
-    gm_a, ncgm_a, rep_a = np.array(gm_p), np.array(ncgm_p), np.array(rep_p)
-    ax_e.barh(ye, gm_a, height=0.62, color=SAT_COL_DARK, label="Canonical CentGm")
-    ax_e.barh(ye, ncgm_a, left=gm_a, height=0.62, color="#7FA8C9", label="Non-CentGm tandem")
-    ax_e.barh(ye, rep_a, left=gm_a + ncgm_a, height=0.62, color=REP_COL_TERRA, label="LTR retrotransposons")
-    ax_e.axhline(4.5, color="#BE123C", ls="--", lw=0.8)
-    ax_e.set_yticks(ye)
-    ax_e.set_yticklabels([lbl for _, _, lbl in disp_order], fontsize=6.1)
-    ax_e.set_xlim(0, 104)
-    ax_e.set_xlabel("Sequence composition of locus (%)")
-    ax_e.set_title("ENCs lack CentGm and assemble on LTR-rich DNA", loc="left", fontsize=7.3)
-    ax_e.legend(loc="lower right", fontsize=6.0, frameon=False)
+    subset = enc_df[~enc_df.locus_id.str.contains("partial")].sort_values(["chrom", "accession", "start0"])
+    positions = np.arange(len(subset))
+    left = np.zeros(len(subset))
+    for values, color, label in [(subset.CentGm_like_pct, SAT_COL_DARK, "CentGm-like"), (subset.SAT_pct - subset.CentGm_like_pct, "#80B6DE", "Other SAT"), (subset.REP_pct, REP_COL_TERRA, "REP")]:
+        ax_e.barh(positions, values, height=0.6, left=left, color=color, label=label)
+        left += values
+    labels = [f"{row.accession} {row.chrom[3:]} {row.locus_id.split('_')[2]}" for row in subset.itertuples()]
+    ax_e.set_yticks(positions, labels, fontsize=6.1)
+    ax_e.set_xlim(0, 100)
+    ax_e.set_xlabel("Fraction of interval (%)")
+    ax_e.set_title("Repeat composition by locus", loc="left", fontsize=7.4, pad=16)
+    ax_e.legend(loc="lower left", bbox_to_anchor=(-0.05, 0.98), ncol=3, columnspacing=0.7, handlelength=1, fontsize=6, frameon=False)
     despine(ax_e)
-    add_panel_label(ax_e, "E", x=-0.38, y=1.05)
+    add_panel_label(ax_e, "E", x=-0.36, y=1.10)
 
-    # Panel F: Monomer divergence spectrum of Retained Paleocentromeres vs Native Centromeres (showing zero mutational decay -> RECENT repositioning!)
     ax_f = fig.add_subplot(bot_gs[1])
-    edges_f = np.linspace(0.0, 0.14, 22)
-    cent_f = 0.5 * (edges_f[:-1] + edges_f[1:])
-
-    def _soy_sat_hist(loci_keys: list[tuple[str, str]], from_enc: bool = True) -> np.ndarray:
-        h = np.zeros(len(cent_f))
-        tot = 0.0
-        for lid, ch in loci_keys:
-            p = (work / f"enc_atomize/atoms/{lid}_{ch}.atoms.tsv.gz") if from_enc else (work / f"atomize/atoms/{lid}_{ch}.atoms.tsv.gz")
-            for a in _read_atoms_gz(p):
-                if a["channel"] == "SAT" and a["div_jc"] < 0.14:
-                    bi = min(len(cent_f) - 1, int(a["div_jc"] / (edges_f[1] - edges_f[0])))
-                    h[bi] += a["bp"]
-                    tot += a["bp"]
-        return 100.0 * h / max(tot, 1.0)
-
-    native_keys = [("ZH13", f"Chr{i:02d}") for i in (1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 14, 15, 16, 17, 19, 20)]
-    retained_keys = [
-        ("SoyC01_Chr08_retained_CentGm", "Chr08"),
-        ("ZH13_Chr09_retained_CentGm", "Chr09"),
-        ("Wm82_Chr13_retained_CentGm", "Chr13"),
-        ("ZH13_Chr18_retained_CentGm", "Chr18"),
-        ("Wm82_Chr18_retained_CentGm", "Chr18"),
-    ]
-    h_nat = _soy_sat_hist(native_keys, from_enc=False)
-    h_ret = _soy_sat_hist(retained_keys, from_enc=True)
-    ax_f.fill_between(cent_f, 0, h_nat, color=SAT_COL_DARK, alpha=0.28, step="mid", label="Conserved native CentGm in ZH13 (16 chrs)")
-    ax_f.step(cent_f, h_nat, where="mid", color=SAT_COL_DARK, lw=1.25)
-    ax_f.step(cent_f, h_ret, where="mid", color="#BE123C", lw=1.35, ls="--", label="Deserted paleocentromeres (Chr08/09/13/18)")
-    ax_f.text(
-        0.04, 0.72, "Unshifted monomer divergence\nindicates recent repositioning\nbefore neutral sequence decay",
-        transform=ax_f.transAxes, ha="left", va="top", fontsize=6.1, fontfamily="Arial", color="#1E293B",
-        bbox=dict(boxstyle="round,pad=0.22", facecolor="white", edgecolor="#CBD5E1", lw=0.55),
-    )
-    ax_f.set_xlim(0.0, 0.14)
-    ax_f.set_ylim(0, 17.2)
-    ax_f.set_ylabel("Share of CentGm bases (%)")
-    ax_f.set_xlabel("CentGm monomer divergence (dJC)")
-    ax_f.set_title("Paleocentromeres remain un-eroded", loc="left", fontsize=7.3)
-    ax_f.legend(loc="upper left", fontsize=6.0, frameon=False)
+    retained = enc_df[enc_df.locus_id.str.contains("retained")]
+    native = p80[(p80["sample"] == "ZH13") & ~p80.chrom.isin(enc_df.chrom)]
+    bins = np.arange(30) / 200
+    centers = (bins[:-1] + bins[1:]) / 2
+    for level, (paths, label, color) in enumerate([
+        ([work / f"atomize/atoms/ZH13_{chrom}.atoms.tsv.gz" for chrom in native.chrom], "ZH13 native", SAT_COL_DARK),
+        ([work / f"enc_atomize/atoms/{row.locus_id}_{row.chrom}.atoms.tsv.gz" for row in retained.itertuples()], "Retained", REP_COL_TERRA),
+    ]):
+        counts = np.zeros(len(centers))
+        medians = []
+        for path in paths:
+            atoms = pd.read_table(path)
+            sat = atoms[atoms.channel == "SAT"]
+            counts += np.histogram(sat.div_jc.clip(upper=0.1425), bins=bins, weights=sat.bp)[0]
+            medians.append(sat.div_jc.median())
+        ax_f.step(centers, 100 * counts / counts.sum(), where="mid", color=color, label=f"{label} (n={len(paths)})")
+        ax_f.scatter(medians, np.full(len(medians), 0.69 - 0.08*level), transform=ax_f.get_xaxis_transform(), color=color, marker="|", s=28, clip_on=False)
+    ax_f.text(0.03, 0.78, "Locus medians", transform=ax_f.transAxes, fontsize=6.1)
+    high = retained.loc[retained.median_SAT_dJC.idxmax()]
+    lower = retained.drop(index=high.name).median_SAT_dJC
+    ax_f.text(0.04, 0.50, f"{len(lower)} loci: {lower.min():.3f}–{lower.max():.3f}\n{high.accession} {high.chrom}: {high.median_SAT_dJC:.3f}", transform=ax_f.transAxes, ha="left", fontsize=6.2,
+              bbox=dict(boxstyle="round,pad=0.2", facecolor="white", edgecolor="#CBD5E1"))
+    ax_f.set_xticks([0, 0.04, 0.08, 0.12, 0.1425], ["0", "0.04", "0.08", "0.12", "≥0.14"])
+    ax_f.set_xlim(0, 0.149)
+    ax_f.set_ylim(0, ax_f.get_ylim()[1] * 1.9)
+    ax_f.set_ylabel("Pooled SAT bases (%)")
+    ax_f.set_xlabel("Divergence from SAT template (dJC)")
+    ax_f.set_title("Retained and native SAT", loc="left", fontsize=7.3)
+    ax_f.legend(loc="upper right", fontsize=6, frameon=False)
     despine(ax_f)
     add_panel_label(ax_f, "F", x=-0.18, y=1.05)
 
@@ -1995,7 +1868,7 @@ def make_graphical_abstract() -> None:
     col_specs = [
         (2.2, 37.6, "1", "Dual-Signal Localization", SAT_COL_DARK, "#EFF4F9"),
         (43.2, 37.6, "2", "Nested Repeat Atomization", REP_COL_TERRA, "#FBF2EE"),
-        (84.2, 38.6, "3", "Pan-Centromere Insights (360 chrs)", "#2A7B6F", "#EFF7F5"),
+        (84.2, 38.6, "3", "Pan-centromere regions", "#2A7B6F", "#EFF7F5"),
     ]
     for cx, cw, cnum, ctitle, cacc, chbg in col_specs:
         _draw_step_card(
@@ -2011,7 +1884,7 @@ def make_graphical_abstract() -> None:
     # ==================================================================
     # Column 1: Whole-chromosome dual-signal localization
     # ==================================================================
-    ax.text(21.0, 36.8, "Complete chromosome FASTA (20–875 Mb)", fontsize=6.2, fontweight="bold", fontfamily="Arial", color="#1E293B", ha="center")
+    ax.text(21.0, 36.8, "Chromosome or candidate interval", fontsize=6.2, fontweight="bold", fontfamily="Arial", color="#1E293B", ha="center")
     ax.add_patch(patches.FancyBboxPatch((4.4, 32.8), 14.0, 2.4, boxstyle="round,pad=0.0,rounding_size=1.1", facecolor="#E2E8F0", edgecolor="#64748B", lw=0.7, zorder=2))
     ax.add_patch(patches.FancyBboxPatch((21.6, 32.8), 16.0, 2.4, boxstyle="round,pad=0.0,rounding_size=1.1", facecolor="#E2E8F0", edgecolor="#64748B", lw=0.7, zorder=2))
     for sx_t in (7.4, 12.8, 28.0, 33.4):
@@ -2048,7 +1921,9 @@ def make_graphical_abstract() -> None:
         (4.2, 3.5), 33.6, 4.0, boxstyle="round,pad=0.0,rounding_size=0.85",
         facecolor="#F1F5F9", edgecolor="#E2E8F0", lw=0.65, zorder=2,
     ))
-    ax.text(21.0, 5.5, "10 s – 2 min  •  ≤1.7 GB RAM  •  Annotation-free", fontsize=6.05, fontweight="bold", fontfamily="Arial", color="#334155", ha="center", va="center", zorder=3)
+    times = pd.read_table(BENCHMARK_ROOT / "peer_benchmark/whole_chrom_peer_timing.tsv")
+    refine = times[times.Tool == "CentAtom auto"].set_index("Species")
+    ax.text(21, 5.5, f"Refine: chrX {refine.loc['human', 'Wall_Time_sec']:.0f} s  •  2A {refine.loc['wheat', 'Wall_Time_sec']/60:.0f} min (1 thread)", fontsize=6.05, fontweight="bold", fontfamily="Arial", color="#0F172A", ha="center")
 
     # ==================================================================
     # Column 2: De novo library + zero-overlap nested repeat atomization
@@ -2088,19 +1963,22 @@ def make_graphical_abstract() -> None:
     ax.fill_between(xd, 7.4, yd_sat, color="#DBEAFE", alpha=0.65, zorder=2)
     ax.plot(xd, yd_sat, color=SAT_COL_DARK, lw=1.2, zorder=3)
     ax.plot(xd_ltr, yd_ltr, color=REP_COL_TERRA, lw=1.25, ls="--", zorder=4)
-    ax.text(51.2, 14.3, "Young LTR", fontsize=6.0, fontweight="bold", fontfamily="Arial", color=REP_COL_TERRA, ha="left")
+    ax.text(51.2, 14.3, "REP", fontsize=6.0, fontweight="bold", fontfamily="Arial", color=REP_COL_TERRA, ha="left")
     ax.text(77.4, 13.1, "SAT", fontsize=6.0, fontweight="bold", fontfamily="Arial", color=SAT_COL_DARK, ha="right")
-    ax.text(62.0, 4.8, "Homogenization vs young bursts (dJC)", fontsize=6.05, fontfamily="Arial", color="#334155", ha="center", va="center")
+    ax.text(62.0, 4.8, "Divergence from assigned template (dJC)", fontsize=6.05, fontfamily="Arial", color="#334155", ha="center", va="center")
 
     # ==================================================================
     # Column 3: Four biological vignettes with miniature illustrations
     # ==================================================================
-    vignettes = [
-        (30.9, "#1D4ED8", "Arabidopsis (n = 40)", "CEN4 split & ATHILA"),
-        (21.8, "#0F766E", "Rice T2T (n = 72)", "CENH3 spillover"),
-        (12.7, "#B45309", "Wheat (n = 168)", "Synteny & bursts"),
-        (3.6, "#9F1239", "Soybean (n = 80)", "ENC repositioning"),
-    ]
+    vignettes = []
+    for level, color, name, data, headline in [
+        (30.9, "#1D4ED8", "Arabidopsis", "arabidopsis_pan5/arabidopsis_40chr_summary", "CEN4 & ATHILA"),
+        (21.8, "#0F766E", "Rice T2T", "rice_pan12/rice_72chr_pangenome_summary", "CENH3 extent"),
+        (12.7, "#B45309", "Wheat", "wheat_pan14_summaries/wheat_168_unnormalized_djc_histograms", "Gene concordance"),
+        (3.6, "#9F1239", "Soybean", "soybean_pan20/soybean_80chr_pangenome_summary", "ENC repositioning"),
+    ]:
+        count = len(pd.read_table(ANALYSES_ROOT / f"{data}.tsv")[["sample", "chrom"]].drop_duplicates())
+        vignettes.append((level, color, f"{name} (n = {count})", headline))
     for vy, vcol, vhead, vsub in vignettes:
         ax.add_patch(patches.FancyBboxPatch(
             (86.0, vy), 35.0, 7.8, boxstyle="round,pad=0.0,rounding_size=0.85",

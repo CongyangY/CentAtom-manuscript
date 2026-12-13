@@ -271,11 +271,18 @@ def check_docx_and_prose() -> None:
 
 
 def check_tables() -> None:
+    combined = openpyxl.load_workbook(TABLE_DIR / TABLE_FILES[0], read_only=True)
+    if combined.sheetnames != [f"Table S{number}" for number in range(1, 10)]:
+        raise AssertionError("Combined workbook must contain S1–S9 in order")
     for fn in TABLE_FILES:
         p = TABLE_DIR / fn
         if not p.exists():
             raise AssertionError(f"Missing table file: {p}")
         wb = openpyxl.load_workbook(p, read_only=True)
+        if fn != TABLE_FILES[0]:
+            expected = f"Table S{TABLE_FILES.index(fn)}"
+            if wb.sheetnames != [expected] or list(wb[expected].values) != list(combined[expected].values):
+                raise AssertionError(f"{fn} does not match {expected}")
         for sname in wb.sheetnames:
             ws = wb[sname]
             title_cell = ws.cell(row=1, column=1)
@@ -286,6 +293,8 @@ def check_tables() -> None:
                 row_has_bold = False
                 for cell in row:
                     if cell.value is not None and cell.value != "":
+                        if isinstance(cell.value, str) and any(prefix in cell.value for prefix in ("/Volumes/", "/Users/", "<WORKSPACE_ROOT>")):
+                            raise AssertionError(f"Local path in {fn}:{sname} {cell.coordinate}")
                         if cell.font.name != "Times New Roman":
                             raise AssertionError(f"{fn}:{sname} cell {cell.coordinate} font {cell.font.name} != Times New Roman")
                         if cell.font.size != 12:
@@ -297,6 +306,8 @@ def check_tables() -> None:
             if header_rows_found == 0:
                 raise AssertionError(f"{fn}:{sname} missing bold column header rows.")
         wb.close()
+    combined.close()
+    print("OK: S1–S9 agree cell-for-cell with the combined workbook; no local paths.")
     print(f"OK: All {len(TABLE_FILES)} Excel workbooks passed Times New Roman 12pt (小四) + bold title/header checks.")
 
 

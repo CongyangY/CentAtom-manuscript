@@ -2,9 +2,11 @@
 import gzip
 
 from centatom.io_utils import read_fasta, write_fasta
-from acquire import CACHE, HERE, REF_FASTA
+from style_utils import CENTATOM_ROOT, COLCEN_SOURCE
 
-SOURCE = CACHE / 'colcen_ColCEN_ATHILA.gff3.gz'
+HERE = CENTATOM_ROOT / 'examples/arabidopsis_pangenome'
+REF_FASTA = COLCEN_SOURCE / 'Col-CEN_v1.2.fasta.gz'
+SOURCE = COLCEN_SOURCE / 'colcen_ColCEN_ATHILA.gff3.gz'
 
 
 def features():
@@ -20,6 +22,7 @@ def features():
 
 
 def main():
+    (HERE / 'evidence').mkdir(parents=True, exist_ok=True)
     coordinates = list(features())
     records = []
     with (HERE / 'evidence' / 'ColCEN_ATHILA_families.tsv').open('w') as labels:

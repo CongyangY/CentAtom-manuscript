@@ -1,0 +1,169 @@
+sample	chrom	split	subspecies	domestication_group	raw_start	raw_end	raw_length	coord_convention	core_start0	core_end0
+Zavitan	1A	DEV	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	221946261	231985993	10039732	0-based_half-open	221946261	231985993
+Zavitan	1B	DEV	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	249284696	258576557	9291861	0-based_half-open	249284696	258576557
+Zavitan	2A	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	374359258	383637432	9278174	0-based_half-open	374359258	383637432
+Zavitan	2B	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	370086897	381881887	11794990	0-based_half-open	370086897	381881887
+Zavitan	3A	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	324456173	333817626	9361453	0-based_half-open	324456173	333817626
+Zavitan	3B	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	349685868	361193741	11507873	0-based_half-open	349685868	361193741
+Zavitan	4A	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	307202668	316944242	9741574	0-based_half-open	307202668	316944242
+Zavitan	4B	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	285916589	296518070	10601481	0-based_half-open	285916589	296518070
+Zavitan	5A	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	244315056	255201503	10886447	0-based_half-open	244315056	255201503
+Zavitan	5B	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	214214736	225793528	11578792	0-based_half-open	214214736	225793528
+Zavitan	6A	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	287799168	308270223	20471055	0-based_half-open	287799168	308270223
+Zavitan	6B	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	317190392	333556960	16366568	0-based_half-open	317190392	333556960
+Zavitan	7A	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	357331930	368787045	11455115	0-based_half-open	357331930	368787045
+Zavitan	7B	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	308753654	317750422	8996768	0-based_half-open	308753654	317750422
+NU01905	1A	DEV	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	218669443	229754356	11084914	1-based_closed	218669442	229754356
+NU01905	1B	DEV	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	256392067	264293779	7901713	1-based_closed	256392066	264293779
+NU01905	2A	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	344586745	354284432	9697688	1-based_closed	344586744	354284432
+NU01905	2B	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	360758315	370743746	9985432	1-based_closed	360758314	370743746
+NU01905	3A	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	327804620	336648136	8843517	1-based_closed	327804619	336648136
+NU01905	3B	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	365078743	374126460	9047718	1-based_closed	365078742	374126460
+NU01905	4A	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	287466987	299487266	12020280	1-based_closed	287466986	299487266
+NU01905	4B	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	283581797	293245076	9663280	1-based_closed	283581796	293245076
+NU01905	5A	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	244647989	254198460	9550472	1-based_closed	244647988	254198460
+NU01905	5B	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	227055646	234925907	7870262	1-based_closed	227055645	234925907
+NU01905	6A	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	289058764	299970709	10911946	1-based_closed	289058763	299970709
+NU01905	6B	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	335063038	348887654	13824617	1-based_closed	335063037	348887654
+NU01905	7A	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	370817680	378486303	7668624	1-based_closed	370817679	378486303
+NU01905	7B	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	320730767	332483306	11752540	1-based_closed	320730766	332483306
+NU01954	1A	DEV	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	199362973	208216393	8853420	0-based_half-open	199362973	208216393
+NU01954	1B	DEV	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	267449640	274070165	6620525	0-based_half-open	267449640	274070165
+NU01954	2A	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	345182930	353800049	8617119	0-based_half-open	345182930	353800049
+NU01954	2B	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	366037470	377633607	11596137	0-based_half-open	366037470	377633607
+NU01954	3A	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	328498838	336581896	8083058	0-based_half-open	328498838	336581896
+NU01954	3B	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	358625416	368530723	9905307	0-based_half-open	358625416	368530723
+NU01954	4A	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	288771038	298156713	9385675	0-based_half-open	288771038	298156713
+NU01954	4B	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	280086761	291809386	11722625	0-based_half-open	280086761	291809386
+NU01954	5A	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	245813912	257176193	11362281	0-based_half-open	245813912	257176193
+NU01954	5B	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	213288253	221660182	8371929	0-based_half-open	213288253	221660182
+NU01954	6A	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	301356209	308526353	7170144	0-based_half-open	301356209	308526353
+NU01954	6B	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	339822218	349380330	9558112	0-based_half-open	339822218	349380330
+NU01954	7A	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	375007428	381731123	6723695	0-based_half-open	375007428	381731123
+NU01954	7B	TEST	Triticum turgidum L. ssp. dicoccoides (Korn. ex Asch. & Graebn.) Thell.	Wild_emmer	306053463	314693409	8639946	0-based_half-open	306053463	314693409
+IG99236	1A	DEV	Triticum turgidum L. ssp. dicoccon (Schrank) Thell.	Domesticated_emmer_hulled	218461170	227824330	9363161	1-based_closed	218461169	227824330
+IG99236	1B	DEV	Triticum turgidum L. ssp. dicoccon (Schrank) Thell.	Domesticated_emmer_hulled	263376723	271193557	7816835	1-based_closed	263376722	271193557
+IG99236	2A	TEST	Triticum turgidum L. ssp. dicoccon (Schrank) Thell.	Domesticated_emmer_hulled	345565511	356476270	10910760	1-based_closed	345565510	356476270
+IG99236	2B	TEST	Triticum turgidum L. ssp. dicoccon (Schrank) Thell.	Domesticated_emmer_hulled	367048439	377613546	10565108	1-based_closed	367048438	377613546
+IG99236	3A	TEST	Triticum turgidum L. ssp. dicoccon (Schrank) Thell.	Domesticated_emmer_hulled	334493552	341834092	7340541	1-based_closed	334493551	341834092
+IG99236	3B	TEST	Triticum turgidum L. ssp. dicoccon (Schrank) Thell.	Domesticated_emmer_hulled	355543972	364482144	8938173	1-based_closed	355543971	364482144
+IG99236	4A	TEST	Triticum turgidum L. ssp. dicoccon (Schrank) Thell.	Domesticated_emmer_hulled	289896260	300885971	10989712	1-based_closed	289896259	300885971
+IG99236	4B	TEST	Triticum turgidum L. ssp. dicoccon (Schrank) Thell.	Domesticated_emmer_hulled	285928889	296150904	10222016	1-based_closed	285928888	296150904
+IG99236	5A	TEST	Triticum turgidum L. ssp. dicoccon (Schrank) Thell.	Domesticated_emmer_hulled	247289534	258778190	11488657	1-based_closed	247289533	258778190
+IG99236	5B	TEST	Triticum turgidum L. ssp. dicoccon (Schrank) Thell.	Domesticated_emmer_hulled	221623445	227999687	6376243	1-based_closed	221623444	227999687
+IG99236	6A	TEST	Triticum turgidum L. ssp. dicoccon (Schrank) Thell.	Domesticated_emmer_hulled	287087516	298581476	11493961	1-based_closed	287087515	298581476
+IG99236	6B	TEST	Triticum turgidum L. ssp. dicoccon (Schrank) Thell.	Domesticated_emmer_hulled	322516650	334380860	11864211	1-based_closed	322516649	334380860
+IG99236	7A	TEST	Triticum turgidum L. ssp. dicoccon (Schrank) Thell.	Domesticated_emmer_hulled	368059330	375962237	7902908	1-based_closed	368059329	375962237
+IG99236	7B	TEST	Triticum turgidum L. ssp. dicoccon (Schrank) Thell.	Domesticated_emmer_hulled	309844954	320654252	10809299	1-based_closed	309844953	320654252
+PI294478	1A	DEV	Triticum ispahanicum Heslot	Domesticated_emmer_hulled	210022897	219679373	9656477	1-based_closed	210022896	219679373
+PI294478	1B	DEV	Triticum ispahanicum Heslot	Domesticated_emmer_hulled	264573999	271818056	7244058	1-based_closed	264573998	271818056
+PI294478	2A	TEST	Triticum ispahanicum Heslot	Domesticated_emmer_hulled	343349610	353095228	9745619	1-based_closed	343349609	353095228
+PI294478	2B	TEST	Triticum ispahanicum Heslot	Domesticated_emmer_hulled	370962450	382324747	11362298	1-based_closed	370962449	382324747
+PI294478	3A	TEST	Triticum ispahanicum Heslot	Domesticated_emmer_hulled	327220826	335073324	7852499	1-based_closed	327220825	335073324
+PI294478	3B	TEST	Triticum ispahanicum Heslot	Domesticated_emmer_hulled	368098011	377397726	9299716	1-based_closed	368098010	377397726
+PI294478	4A	TEST	Triticum ispahanicum Heslot	Domesticated_emmer_hulled	289356649	299637598	10280950	1-based_closed	289356648	299637598
+PI294478	4B	TEST	Triticum ispahanicum Heslot	Domesticated_emmer_hulled	310758714	320322079	9563366	1-based_closed	310758713	320322079
+PI294478	5A	TEST	Triticum ispahanicum Heslot	Domesticated_emmer_hulled	251721657	267561396	15839740	1-based_closed	251721656	267561396
+PI294478	5B	TEST	Triticum ispahanicum Heslot	Domesticated_emmer_hulled	227589148	236023787	8434640	1-based_closed	227589147	236023787
+PI294478	6A	TEST	Triticum ispahanicum Heslot	Domesticated_emmer_hulled	288648395	300059335	11410941	1-based_closed	288648394	300059335
+PI294478	6B	TEST	Triticum ispahanicum Heslot	Domesticated_emmer_hulled	320988134	331778227	10790094	1-based_closed	320988133	331778227
+PI294478	7A	TEST	Triticum ispahanicum Heslot	Domesticated_emmer_hulled	368797520	377896760	9099241	1-based_closed	368797519	377896760
+PI294478	7B	TEST	Triticum ispahanicum Heslot	Domesticated_emmer_hulled	308666852	317138192	8471341	1-based_closed	308666851	317138192
+PI330553	1A	DEV	Triticum karamyschevii NEVSKI var. karamyschevii	Domesticated_emmer_hulled	215023003	224084272	9061270	1-based_closed	215023002	224084272
+PI330553	1B	DEV	Triticum karamyschevii NEVSKI var. karamyschevii	Domesticated_emmer_hulled	261541305	270489195	8947891	1-based_closed	261541304	270489195
+PI330553	2A	TEST	Triticum karamyschevii NEVSKI var. karamyschevii	Domesticated_emmer_hulled	347017399	356306140	9288742	1-based_closed	347017398	356306140
+PI330553	2B	TEST	Triticum karamyschevii NEVSKI var. karamyschevii	Domesticated_emmer_hulled	361674976	372070833	10395858	1-based_closed	361674975	372070833
+PI330553	3A	TEST	Triticum karamyschevii NEVSKI var. karamyschevii	Domesticated_emmer_hulled	326319611	335537559	9217949	1-based_closed	326319610	335537559
+PI330553	3B	TEST	Triticum karamyschevii NEVSKI var. karamyschevii	Domesticated_emmer_hulled	363648500	372951650	9303151	1-based_closed	363648499	372951650
+PI330553	4A	TEST	Triticum karamyschevii NEVSKI var. karamyschevii	Domesticated_emmer_hulled	288835630	297155958	8320329	1-based_closed	288835629	297155958
+PI330553	4B	TEST	Triticum karamyschevii NEVSKI var. karamyschevii	Domesticated_emmer_hulled	287161791	297585444	10423654	1-based_closed	287161790	297585444
+PI330553	5A	TEST	Triticum karamyschevii NEVSKI var. karamyschevii	Domesticated_emmer_hulled	251577965	266890892	15312928	1-based_closed	251577964	266890892
+PI330553	5B	TEST	Triticum karamyschevii NEVSKI var. karamyschevii	Domesticated_emmer_hulled	226694992	235341797	8646806	1-based_closed	226694991	235341797
+PI330553	6A	TEST	Triticum karamyschevii NEVSKI var. karamyschevii	Domesticated_emmer_hulled	287790555	300083536	12292982	1-based_closed	287790554	300083536
+PI330553	6B	TEST	Triticum karamyschevii NEVSKI var. karamyschevii	Domesticated_emmer_hulled	332715093	344843578	12128486	1-based_closed	332715092	344843578
+PI330553	7A	TEST	Triticum karamyschevii NEVSKI var. karamyschevii	Domesticated_emmer_hulled	368747007	378965695	10218689	1-based_closed	368747006	378965695
+PI330553	7B	TEST	Triticum karamyschevii NEVSKI var. karamyschevii	Domesticated_emmer_hulled	308178503	318211234	10032732	1-based_closed	308178502	318211234
+Kronos	1A	DEV	Triticum turgidum L. ssp. durum (Desf.) Husn.	Free_threshing	215040967	222401359	7360393	1-based_closed	215040966	222401359
+Kronos	1B	DEV	Triticum turgidum L. ssp. durum (Desf.) Husn.	Free_threshing	262652404	270328512	7676109	1-based_closed	262652403	270328512
+Kronos	2A	TEST	Triticum turgidum L. ssp. durum (Desf.) Husn.	Free_threshing	343978123	352476898	8498776	1-based_closed	343978122	352476898
+Kronos	2B	TEST	Triticum turgidum L. ssp. durum (Desf.) Husn.	Free_threshing	370287137	379951935	9664799	1-based_closed	370287136	379951935
+Kronos	3A	TEST	Triticum turgidum L. ssp. durum (Desf.) Husn.	Free_threshing	327662187	335636129	7973943	1-based_closed	327662186	335636129
+Kronos	3B	TEST	Triticum turgidum L. ssp. durum (Desf.) Husn.	Free_threshing	368856230	375817624	6961395	1-based_closed	368856229	375817624
+Kronos	4A	TEST	Triticum turgidum L. ssp. durum (Desf.) Husn.	Free_threshing	288902565	295698321	6795757	1-based_closed	288902564	295698321
+Kronos	4B	TEST	Triticum turgidum L. ssp. durum (Desf.) Husn.	Free_threshing	287956597	295507482	7550886	1-based_closed	287956596	295507482
+Kronos	5A	TEST	Triticum turgidum L. ssp. durum (Desf.) Husn.	Free_threshing	248156200	258025845	9869646	1-based_closed	248156199	258025845
+Kronos	5B	TEST	Triticum turgidum L. ssp. durum (Desf.) Husn.	Free_threshing	237001022	244372634	7371613	1-based_closed	237001021	244372634
+Kronos	6A	TEST	Triticum turgidum L. ssp. durum (Desf.) Husn.	Free_threshing	291558616	301409156	9850541	1-based_closed	291558615	301409156
+Kronos	6B	TEST	Triticum turgidum L. ssp. durum (Desf.) Husn.	Free_threshing	329892730	341357117	11464388	1-based_closed	329892729	341357117
+Kronos	7A	TEST	Triticum turgidum L. ssp. durum (Desf.) Husn.	Free_threshing	369497750	376769952	7272203	1-based_closed	369497749	376769952
+Kronos	7B	TEST	Triticum turgidum L. ssp. durum (Desf.) Husn.	Free_threshing	311536625	320115605	8578981	1-based_closed	311536624	320115605
+XM001097	1A	DEV	Triticum turgidum L. ssp. turanicum (Jakubz.) A. Love & D. Love	Free_threshing	216423772	226337915	9914144	1-based_closed	216423771	226337915
+XM001097	1B	DEV	Triticum turgidum L. ssp. turanicum (Jakubz.) A. Love & D. Love	Free_threshing	264499058	272843199	8344142	1-based_closed	264499057	272843199
+XM001097	2A	TEST	Triticum turgidum L. ssp. turanicum (Jakubz.) A. Love & D. Love	Free_threshing	348199388	356786172	8586785	1-based_closed	348199387	356786172
+XM001097	2B	TEST	Triticum turgidum L. ssp. turanicum (Jakubz.) A. Love & D. Love	Free_threshing	363518763	375652214	12133452	1-based_closed	363518762	375652214
+XM001097	3A	TEST	Triticum turgidum L. ssp. turanicum (Jakubz.) A. Love & D. Love	Free_threshing	326990349	335194135	8203787	1-based_closed	326990348	335194135
+XM001097	3B	TEST	Triticum turgidum L. ssp. turanicum (Jakubz.) A. Love & D. Love	Free_threshing	362455391	371616622	9161232	1-based_closed	362455390	371616622
+XM001097	4A	TEST	Triticum turgidum L. ssp. turanicum (Jakubz.) A. Love & D. Love	Free_threshing	286560066	296359945	9799880	1-based_closed	286560065	296359945
+XM001097	4B	TEST	Triticum turgidum L. ssp. turanicum (Jakubz.) A. Love & D. Love	Free_threshing	284339114	293875486	9536373	1-based_closed	284339113	293875486
+XM001097	5A	TEST	Triticum turgidum L. ssp. turanicum (Jakubz.) A. Love & D. Love	Free_threshing	244128668	255251435	11122768	1-based_closed	244128667	255251435
+XM001097	5B	TEST	Triticum turgidum L. ssp. turanicum (Jakubz.) A. Love & D. Love	Free_threshing	228701480	237455498	8754019	1-based_closed	228701479	237455498
+XM001097	6A	TEST	Triticum turgidum L. ssp. turanicum (Jakubz.) A. Love & D. Love	Free_threshing	289164670	302614554	13449885	1-based_closed	289164669	302614554
+XM001097	6B	TEST	Triticum turgidum L. ssp. turanicum (Jakubz.) A. Love & D. Love	Free_threshing	338639811	351080361	12440551	1-based_closed	338639810	351080361
+XM001097	7A	TEST	Triticum turgidum L. ssp. turanicum (Jakubz.) A. Love & D. Love	Free_threshing	369799580	377904543	8104964	1-based_closed	369799579	377904543
+XM001097	7B	TEST	Triticum turgidum L. ssp. turanicum (Jakubz.) A. Love & D. Love	Free_threshing	308244354	317818553	9574200	1-based_closed	308244353	317818553
+XM000834	1A	DEV	Triticum turgidum L. ssp. turgidum	Free_threshing	215143894	226662278	11518385	1-based_closed	215143893	226662278
+XM000834	1B	DEV	Triticum turgidum L. ssp. turgidum	Free_threshing	264708745	273085037	8376293	1-based_closed	264708744	273085037
+XM000834	2A	TEST	Triticum turgidum L. ssp. turgidum	Free_threshing	347998953	357238487	9239535	1-based_closed	347998952	357238487
+XM000834	2B	TEST	Triticum turgidum L. ssp. turgidum	Free_threshing	363496026	373567749	10071724	1-based_closed	363496025	373567749
+XM000834	3A	TEST	Triticum turgidum L. ssp. turgidum	Free_threshing	325847681	334255626	8407946	1-based_closed	325847680	334255626
+XM000834	3B	TEST	Triticum turgidum L. ssp. turgidum	Free_threshing	357922416	367401740	9479325	1-based_closed	357922415	367401740
+XM000834	4A	TEST	Triticum turgidum L. ssp. turgidum	Free_threshing	288487849	299045320	10557472	1-based_closed	288487848	299045320
+XM000834	4B	TEST	Triticum turgidum L. ssp. turgidum	Free_threshing	283389063	293043781	9654719	1-based_closed	283389062	293043781
+XM000834	5A	TEST	Triticum turgidum L. ssp. turgidum	Free_threshing	246764512	257899814	11135303	1-based_closed	246764511	257899814
+XM000834	5B	TEST	Triticum turgidum L. ssp. turgidum	Free_threshing	232881258	239855888	6974631	1-based_closed	232881257	239855888
+XM000834	6A	TEST	Triticum turgidum L. ssp. turgidum	Free_threshing	289486910	300193411	10706502	1-based_closed	289486909	300193411
+XM000834	6B	TEST	Triticum turgidum L. ssp. turgidum	Free_threshing	332161773	343222630	11060858	1-based_closed	332161772	343222630
+XM000834	7A	TEST	Triticum turgidum L. ssp. turgidum	Free_threshing	372218045	380331498	8113454	1-based_closed	372218044	380331498
+XM000834	7B	TEST	Triticum turgidum L. ssp. turgidum	Free_threshing	310734675	321419359	10684685	1-based_closed	310734674	321419359
+XM000719	1A	DEV	Triticum turgidum L. ssp. polonicum (L.) Thell.	Free_threshing	217924334	227266432	9342099	1-based_closed	217924333	227266432
+XM000719	1B	DEV	Triticum turgidum L. ssp. polonicum (L.) Thell.	Free_threshing	253383479	261810085	8426607	1-based_closed	253383478	261810085
+XM000719	2A	TEST	Triticum turgidum L. ssp. polonicum (L.) Thell.	Free_threshing	352417875	362033559	9615685	1-based_closed	352417874	362033559
+XM000719	2B	TEST	Triticum turgidum L. ssp. polonicum (L.) Thell.	Free_threshing	359569614	369132025	9562412	1-based_closed	359569613	369132025
+XM000719	3A	TEST	Triticum turgidum L. ssp. polonicum (L.) Thell.	Free_threshing	328155328	335630139	7474812	1-based_closed	328155327	335630139
+XM000719	3B	TEST	Triticum turgidum L. ssp. polonicum (L.) Thell.	Free_threshing	365222267	372727807	7505541	1-based_closed	365222266	372727807
+XM000719	4A	TEST	Triticum turgidum L. ssp. polonicum (L.) Thell.	Free_threshing	287998601	296532705	8534105	1-based_closed	287998600	296532705
+XM000719	4B	TEST	Triticum turgidum L. ssp. polonicum (L.) Thell.	Free_threshing	287120706	296574911	9454206	1-based_closed	287120705	296574911
+XM000719	5A	TEST	Triticum turgidum L. ssp. polonicum (L.) Thell.	Free_threshing	247661762	257807292	10145531	1-based_closed	247661761	257807292
+XM000719	5B	TEST	Triticum turgidum L. ssp. polonicum (L.) Thell.	Free_threshing	232876677	239554242	6677566	1-based_closed	232876676	239554242
+XM000719	6A	TEST	Triticum turgidum L. ssp. polonicum (L.) Thell.	Free_threshing	291329286	301191012	9861727	1-based_closed	291329285	301191012
+XM000719	6B	TEST	Triticum turgidum L. ssp. polonicum (L.) Thell.	Free_threshing	337725627	351104574	13378948	1-based_closed	337725626	351104574
+XM000719	7A	TEST	Triticum turgidum L. ssp. polonicum (L.) Thell.	Free_threshing	368338163	375253252	6915090	1-based_closed	368338162	375253252
+XM000719	7B	TEST	Triticum turgidum L. ssp. polonicum (L.) Thell.	Free_threshing	309958273	319881144	9922872	1-based_closed	309958272	319881144
+NU00021	1A	DEV	Triticum turgidum L. ssp. carthlicum (Nevski) A. Love & D. Love	Free_threshing	220340659	230220580	9879922	1-based_closed	220340658	230220580
+NU00021	1B	DEV	Triticum turgidum L. ssp. carthlicum (Nevski) A. Love & D. Love	Free_threshing	265830488	272835998	7005511	1-based_closed	265830487	272835998
+NU00021	2A	TEST	Triticum turgidum L. ssp. carthlicum (Nevski) A. Love & D. Love	Free_threshing	349210512	357471290	8260779	1-based_closed	349210511	357471290
+NU00021	2B	TEST	Triticum turgidum L. ssp. carthlicum (Nevski) A. Love & D. Love	Free_threshing	359083514	369396333	10312820	1-based_closed	359083513	369396333
+NU00021	3A	TEST	Triticum turgidum L. ssp. carthlicum (Nevski) A. Love & D. Love	Free_threshing	327235200	334697654	7462455	1-based_closed	327235199	334697654
+NU00021	3B	TEST	Triticum turgidum L. ssp. carthlicum (Nevski) A. Love & D. Love	Free_threshing	364443774	373365089	8921316	1-based_closed	364443773	373365089
+NU00021	4A	TEST	Triticum turgidum L. ssp. carthlicum (Nevski) A. Love & D. Love	Free_threshing	290326800	299580283	9253484	1-based_closed	290326799	299580283
+NU00021	4B	TEST	Triticum turgidum L. ssp. carthlicum (Nevski) A. Love & D. Love	Free_threshing	283481884	292368649	8886766	1-based_closed	283481883	292368649
+NU00021	5A	TEST	Triticum turgidum L. ssp. carthlicum (Nevski) A. Love & D. Love	Free_threshing	246377148	257439331	11062184	1-based_closed	246377147	257439331
+NU00021	5B	TEST	Triticum turgidum L. ssp. carthlicum (Nevski) A. Love & D. Love	Free_threshing	222428573	230123711	7695139	1-based_closed	222428572	230123711
+NU00021	6A	TEST	Triticum turgidum L. ssp. carthlicum (Nevski) A. Love & D. Love	Free_threshing	289220496	300299203	11078708	1-based_closed	289220495	300299203
+NU00021	6B	TEST	Triticum turgidum L. ssp. carthlicum (Nevski) A. Love & D. Love	Free_threshing	344488171	354029574	9541404	1-based_closed	344488170	354029574
+NU00021	7A	TEST	Triticum turgidum L. ssp. carthlicum (Nevski) A. Love & D. Love	Free_threshing	353046512	359922708	6876197	1-based_closed	353046511	359922708
+NU00021	7B	TEST	Triticum turgidum L. ssp. carthlicum (Nevski) A. Love & D. Love	Free_threshing	306634433	315890351	9255919	1-based_closed	306634432	315890351
+IG77365	1A	DEV	Triticum turgidum L. ssp. aethiopicum (Jakubz.)	Free_threshing	214280618	225223360	10942743	1-based_closed	214280617	225223360
+IG77365	1B	DEV	Triticum turgidum L. ssp. aethiopicum (Jakubz.)	Free_threshing	250932913	257588095	6655183	1-based_closed	250932912	257588095
+IG77365	2A	TEST	Triticum turgidum L. ssp. aethiopicum (Jakubz.)	Free_threshing	362673976	372015963	9341988	1-based_closed	362673975	372015963
+IG77365	2B	TEST	Triticum turgidum L. ssp. aethiopicum (Jakubz.)	Free_threshing	367827526	377782378	9954853	1-based_closed	367827525	377782378
+IG77365	3A	TEST	Triticum turgidum L. ssp. aethiopicum (Jakubz.)	Free_threshing	329253177	337123956	7870780	1-based_closed	329253176	337123956
+IG77365	3B	TEST	Triticum turgidum L. ssp. aethiopicum (Jakubz.)	Free_threshing	360926786	369077533	8150748	1-based_closed	360926785	369077533
+IG77365	4A	TEST	Triticum turgidum L. ssp. aethiopicum (Jakubz.)	Free_threshing	287635094	299752123	12117030	1-based_closed	287635093	299752123
+IG77365	4B	TEST	Triticum turgidum L. ssp. aethiopicum (Jakubz.)	Free_threshing	316417889	324612167	8194279	1-based_closed	316417888	324612167
+IG77365	5A	TEST	Triticum turgidum L. ssp. aethiopicum (Jakubz.)	Free_threshing	228521298	239505347	10984050	1-based_closed	228521297	239505347
+IG77365	5B	TEST	Triticum turgidum L. ssp. aethiopicum (Jakubz.)	Free_threshing	209650264	216828059	7177796	1-based_closed	209650263	216828059
+IG77365	6A	TEST	Triticum turgidum L. ssp. aethiopicum (Jakubz.)	Free_threshing	289664270	302434294	12770025	1-based_closed	289664269	302434294
+IG77365	6B	TEST	Triticum turgidum L. ssp. aethiopicum (Jakubz.)	Free_threshing	339920061	352683782	12763722	1-based_closed	339920060	352683782
+IG77365	7A	TEST	Triticum turgidum L. ssp. aethiopicum (Jakubz.)	Free_threshing	366453585	373354472	6900888	1-based_closed	366453584	373354472
+IG77365	7B	TEST	Triticum turgidum L. ssp. aethiopicum (Jakubz.)	Free_threshing	308241032	317754563	9513532	1-based_closed	308241031	317754563

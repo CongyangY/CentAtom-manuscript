@@ -4,7 +4,9 @@ import re
 from openpyxl import load_workbook
 
 from centatom.io_utils import read_bed, read_fasta, read_tsv, write_tsv
-from acquire import CHROMOSOMES, HERE
+from style_utils import CENTATOM_ROOT, input_fasta
+
+HERE = CENTATOM_ROOT / 'examples/arabidopsis_pangenome'
 
 
 def read_sheet(number):
@@ -20,6 +22,7 @@ def read_sheet(number):
 
 def main():
     manifest = {(r['sample'], r['chrom']): r for r in read_tsv(HERE / 'chromosome_integrity.tsv')}
+    chromosomes = {chrom for sample, chrom in manifest if sample == 'Col-0'}
     domains = []
     for row in read_sheet(5):
         sample, chrom = row['Accession'], row['chr']
@@ -34,7 +37,7 @@ def main():
     path = HERE.parent / 'arabidopsis_colcen' / 'truth_overlay.bed'
     for record, start, end, _ in read_bed(path):
         sample, chrom = record.split('/')
-        if chrom in CHROMOSOMES:
+        if chrom in chromosomes:
             domains.append(dict(sample=sample, chrom=chrom, domain_id=1, start0=start,
                                 end0=end, source='Naish2021_Table_S1',
                                 published_fasta='Col-CEN_v1.2'))
@@ -46,7 +49,7 @@ def main():
     gaps = []
     for key, rows in domains_by_core.items():
         record = manifest[key]
-        seq = next(seq for name, seq in read_fasta(record['fasta_path']) if name == record['record'])
+        seq = next(seq for name, seq in read_fasta(input_fasta(record['fasta_path'])) if name == record['record'])
         for match in re.finditer(rb'[^ACGT]+', seq):
             s, e = match.span()
             distances = [max(0, r['start0'] - e, s - r['end0']) for r in rows]
@@ -63,11 +66,11 @@ def main():
             continue
         record, s, e, _, marker, *_ = line.split('\t')
         chrom = record.removesuffix('_RagTag')
-        if chrom in CHROMOSOMES:
+        if chrom in chromosomes:
             agp_ends[chrom] = int(e)
             if marker in ('N', 'U'):
                 agp_gaps.add((chrom, int(s) - 1, int(e)))
-    assert agp_ends == {chrom: int(manifest['Ler-0', chrom]['length_bp']) for chrom in CHROMOSOMES}
+    assert agp_ends == {chrom: int(manifest['Ler-0', chrom]['length_bp']) for chrom in chromosomes}
     assert agp_gaps == {(r['chrom'], r['start0'], r['end0']) for r in gaps if r['sample'] == 'Ler-0'}
     write_tsv(HERE / 'published_domains.tsv', tuple(domains[0]), domains)
     write_tsv(HERE / 'assembly_gaps.tsv', tuple(gaps[0]), gaps)
@@ -79,7 +82,7 @@ def main():
     features = []
     for r in read_sheet(4):
         sample = r['Accession']
-        for chrom in CHROMOSOMES:
+        for chrom in sorted(chromosomes):
             if (sample, chrom) not in manifest:
                 continue
             n = chrom[-1]

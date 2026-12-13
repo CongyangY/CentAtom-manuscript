@@ -1,0 +1,6 @@
+sample	chrom	coarse_start0	coarse_end0	probes	monomer_supported	short_dominated	unresolved
+Zavitan	5B	2750000	3000000	3	3	0	0
+Zavitan	6B	2500000	2750000	3	3	0	0
+Kronos	1B	217750000	218000000	3	3	0	0
+Kronos	5B	4250000	4500000	3	2	0	1
+Kronos	6B	442750000	443000000	3	3	0	0

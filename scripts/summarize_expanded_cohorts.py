@@ -173,16 +173,25 @@ def summarize_arabidopsis() -> None:
                         "edge_bp": int(edg_m["bp"].sum()),
                     })
 
-        # Chr4 left-vs-right sub-array bipartition across CEN178 monomers (excluding 5S rDNA shoulders)
+        # Chr4 left-vs-right sub-array bipartition across main CEN178 array(s) (excluding isolated <50 kb crumbs upstream of 5S rDNA)
         if c == "Chr4" and len(adf):
-            sat_only = adf[adf["known_family"] == "CEN178"]
+            sat_only = adf[adf["known_family"] == "CEN178"].sort_values("start0").reset_index(drop=True)
             if len(sat_only):
-                # Midpoint of CEN178 satellite distribution
-                s_min, s_max = int(sat_only["start0"].min()), int(sat_only["end0"].max())
+                blocks = []
+                for _, arow in sat_only.iterrows():
+                    a0, b0, bp_v = int(arow["start0"]), int(arow["end0"]), int(arow["bp"])
+                    if blocks and a0 - blocks[-1][1] <= 250_000:
+                        blocks[-1] = (blocks[-1][0], max(blocks[-1][1], b0), blocks[-1][2] + bp_v)
+                    else:
+                        blocks.append((a0, b0, bp_v))
+                major = [blk for blk in blocks if blk[2] >= 50_000] or blocks
+                s_min, s_max = major[0][0], major[-1][1]
                 mid_sat = 0.5 * (s_min + s_max)
                 left_c, right_c = Counter(), Counter()
                 for _, arow in sat_only.iterrows():
                     a0, b0, cl = int(arow["start0"]), int(arow["end0"]), str(arow["cluster"])
+                    if b0 <= s_min or a0 >= s_max:
+                        continue
                     left_c[cl] += _intersection(a0, b0, s_min, int(mid_sat))
                     right_c[cl] += _intersection(a0, b0, int(mid_sat), s_max)
                 lt, rt = sum(left_c.values()), sum(right_c.values())

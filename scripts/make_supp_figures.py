@@ -319,7 +319,7 @@ def make_figs1() -> None:
     ax_f = fig.add_subplot(bot_gs[1])
     for ch, col, marker in [("2A", PALETTE["centatom"], "o"), ("6A", PALETTE["rep"], "s")]:
         sub = cov[cov["chrom"] == ch]
-        ax_f.scatter(sub["standard_coverage"] * 100, sub["sensitive_coverage"] * 100, color=col, marker=marker, s=28, alpha=0.85, label=f"Wheat Chr {ch}")
+        ax_f.scatter(sub["standard_coverage"] * 100, sub["sensitive_coverage"] * 100, color=col, marker=marker, s=28, alpha=0.85, label=f"Wheat Chr{ch}")
     ax_f.plot([55, 90], [55, 90], color="#94A3B8", ls="--", lw=0.8)
     ax_f.text(58, 84, f"Mean gain: {cov.coverage_delta.mean()*100:+.1f} pp", fontsize=6.6, fontfamily="Arial", color="#1E293B",
               bbox=dict(boxstyle="round,pad=0.22", facecolor="white", edgecolor="#CBD5E1", lw=0.5))
@@ -372,7 +372,7 @@ def make_figs2() -> None:
     ax_a.set_xlim(0, 1.06)
     ax_a.set_ylim(-1.35, len(methods) - 0.4)
     ax_a.set_xlabel("Mean boundary overlap (IoU)")
-    ax_a.set_title(f"Ablation across {len(pm[['dataset', 'sample', 'chrom']].drop_duplicates())} centromeres", loc="left")
+    ax_a.set_title(f"Module contributions across {len(pm[['dataset', 'sample', 'chrom']].drop_duplicates())} centromeres", loc="left")
     ax_a.legend(loc="lower right", fontsize=6.0)
     despine(ax_a)
     add_panel_label(ax_a, "A", x=-0.32, y=1.06)
@@ -560,11 +560,11 @@ def make_figs4() -> None:
     ax_b.set_yticklabels(["Wheat, held-out" if s == "Wheat" else s for s in groups], fontsize=6.8)
     ax_b.tick_params(axis="y", length=0)
     ax_b.set_xlabel("Relative boundary error (%)")
-    ax_b.set_title("Boundary error vs local crops", loc="left", pad=16)
+    ax_b.set_title("Boundary error vs local windows", loc="left", pad=16)
     ax_b.legend(
         handles=[
-            Line2D([0], [0], marker="D", markersize=5, color="#56616C", lw=0, label="Whole median"),
-            Line2D([0], [0], marker="^", markersize=5.5, color="#56616C", markerfacecolor="white", lw=0, label="Crop median"),
+            Line2D([0], [0], marker="D", markersize=5, color="#56616C", lw=0, label="Full-length median"),
+            Line2D([0], [0], marker="^", markersize=5.5, color="#56616C", markerfacecolor="white", lw=0, label="Window median"),
         ],
         loc="lower left", bbox_to_anchor=(-0.02, 1.01), ncol=2, fontsize=6.0, handletextpad=0.2, columnspacing=0.6,
     )
@@ -705,11 +705,11 @@ def make_figs3() -> None:
     ax_b.set_ylim(8, 220000)
     ax_b.set_xlabel("Peak memory usage (MB, log)")
     ax_b.set_ylabel("Runtime per 100 Mb (s, log)")
-    ax_b.set_title("Single-thread efficiency", loc="left")
+    ax_b.set_title("Single-thread efficiency", loc="left", pad=28)
     ax_b.grid(color=PALETTE["light_grid"], lw=0.5)
-    ax_b.legend(loc="lower right", fontsize=6.1)
+    ax_b.legend(loc="lower left", bbox_to_anchor=(-0.03, 1.01), ncol=3, frameon=False, fontsize=6.0, columnspacing=0.6, handletextpad=0.25)
     despine(ax_b)
-    add_panel_label(ax_b, "B", x=-0.18, y=1.06)
+    add_panel_label(ax_b, "B", x=-0.18, y=1.20)
 
     ax_c = fig.add_subplot(gs[1, 0])
     cm_w = ps27[(ps27["Tool"] == "CentroMiner") & (ps27["Species"] == "wheat")].sort_values(["Chromosome", "IoU"], ascending=[True, False]).reset_index(drop=True)
@@ -723,7 +723,7 @@ def make_figs3() -> None:
     ax_c.set_yticklabels([f"{r['Sample']} {r['Chromosome']}" for _, r in cm_w.iterrows()], fontsize=6.4)
     ax_c.set_xlim(0, 1.25)
     ax_c.set_xlabel("Overlap with CENH3 ChIP-seq (IoU)")
-    ax_c.set_title("CentroMiner fragmentation on local wheat crops", loc="left", pad=14)
+    ax_c.set_title("CentroMiner fragmentation on local wheat windows", loc="left", pad=14)
     ax_c.legend(loc="lower left", bbox_to_anchor=(0.0, 1.0), ncol=2, fontsize=6.0)
     despine(ax_c)
     add_panel_label(ax_c, "C", x=-0.24, y=1.10)
@@ -734,7 +734,7 @@ def make_figs3() -> None:
         ("Rice_Chr1", "CentO", "Rice Chr1"),
         ("Soybean_ZH13_Chr01", "CENH3", "Soybean Chr01"),
         ("CHM13_chrX_full", "Active HOR", "Human chrX"),
-        ("Wheat_Kronos_2A_full", "CENH3", "Wheat 2A"),
+        ("Wheat_Kronos_2A_full", "CENH3", "Wheat Chr2A"),
     ]
     cands, r1_ious, best_ious, lbls = [], [], [], []
     for sid, tr, lbl in seq_rows:
@@ -751,7 +751,7 @@ def make_figs3() -> None:
     ax_d.set_xticklabels(lbls, fontsize=6.3, rotation=24, ha="right")
     ax_d.set_ylim(0, 108)
     ax_d.set_ylabel("Emitted candidate intervals")
-    ax_d.set_title("CentroMiner candidate proliferation on whole chrs", loc="left")
+    ax_d.set_title("CentroMiner candidate proliferation on full-length chrs", loc="left")
     despine(ax_d)
     add_panel_label(ax_d, "D", x=-0.18, y=1.10)
 
@@ -918,17 +918,18 @@ def make_figs7() -> None:
     prof_nip = prof_all[prof_all["sample"] == "Nipponbare"]
     guide = pd.read_table(work / "guided_summary.tsv").set_index("sample").loc["Nipponbare"]
 
-    fig = plt.figure(figsize=(7.8, 9.8))
-    outer = gridspec.GridSpec(4, 3, hspace=0.52, wspace=0.26, left=0.07, right=0.98, top=0.94, bottom=0.05)
+    fig = plt.figure(figsize=(7.8, 10.1))
+    outer = gridspec.GridSpec(4, 3, hspace=0.58, wspace=0.26, left=0.07, right=0.98, top=0.92, bottom=0.055)
     div_cmap = LinearSegmentedColormap.from_list("div_strip_r", ["#197D81", "#E5BE59", "#A34734"])
     div_cmap.set_bad("#EBEFF2")
     ch_cmap = ListedColormap(["#387D87", "#A34734"])
     ch_cmap.set_bad("#EBEFF2")
 
+    zoom_connectors: list[tuple[plt.Axes, plt.Axes, float, float]] = []
     for idx_c in range(12):
         rc = f"Chr{idx_c + 1}"
         rr, cc = divmod(idx_c, 3)
-        cell = gridspec.GridSpecFromSubplotSpec(3, 1, subplot_spec=outer[rr, cc], height_ratios=[1.35, 0.24, 0.24], hspace=0.08)
+        cell = gridspec.GridSpecFromSubplotSpec(3, 1, subplot_spec=outer[rr, cc], height_ratios=[1.38, 0.23, 0.23], hspace=0.26)
         ax_top, ax_div, ax_chn = fig.add_subplot(cell[0]), fig.add_subplot(cell[1]), fig.add_subplot(cell[2])
 
         r_row = nip_ref.loc[rc]
@@ -944,24 +945,22 @@ def make_figs7() -> None:
 
         pad_l = max(0.0, min(rs_mb, hs_mb) - 1.2)
         pad_r = max(re_mb, he_mb) + 1.2
-        ax_top.axvspan(rs_mb, re_mb, color="#E4EDF8", lw=0, zorder=0)
+        ax_top.axvspan(rs_mb, re_mb, color="#DCE8F8", lw=0, zorder=0)
         if rc == "Chr9":
-            ax_top.axvspan(guide.refined_start0 / 1e6, guide.refined_end0 / 1e6, color="#F7B267", alpha=0.85)
+            ax_top.axvspan(guide.refined_start0 / 1e6, guide.refined_end0 / 1e6, color="#F7B267", alpha=0.88, zorder=1)
         ax_top.plot(mid_p, raw_p, color="#7D9AAF", lw=0.6, zorder=2)
         ax_top.plot(mid_p, fit_p, color="#1E293B", lw=0.95, zorder=3)
         ymax_p = max(float(np.nanmax(raw_p)) if len(raw_p) else 1.0, 0.2)
-        ax_top.hlines(ymax_p * 1.07, cs_mb, ce_mb, color=SAT_COL_DARK, lw=2.2, label="CentO" if idx_c == 0 else "")
-        ax_top.hlines(ymax_p * 1.18, hs_mb, he_mb, color="#B98123", lw=2.2, label="CENH3" if idx_c == 0 else "")
+        ax_top.hlines(ymax_p * 1.07, cs_mb, ce_mb, color=SAT_COL_DARK, lw=2.2)
+        ax_top.hlines(ymax_p * 1.18, hs_mb, he_mb, color="#B98123", lw=2.2)
         ax_top.set_xlim(pad_l, pad_r)
         ax_top.set_ylim(-0.04, ymax_p * 1.30)
-        ax_top.tick_params(axis="x", labelbottom=False)
-        ax_top.tick_params(axis="y", labelsize=6.1)
+        ax_top.xaxis.set_major_locator(MaxNLocator(3))
+        ax_top.tick_params(axis="x", labelsize=6.0, pad=1, length=2)
+        ax_top.tick_params(axis="y", labelsize=6.0)
         tag = "NOR primary; orange: guided" if rc == "Chr9" else f"CentO {int(round(l_row['cento_array_bp']/1e3))} kb"
         ax_top.set_title(f"{rc} ({tag})", loc="left", fontsize=6.8, pad=2)
         despine(ax_top)
-        if idx_c == 0:
-            ax_top.legend(loc="upper right", fontsize=6.0, frameon=False)
-            add_panel_label(ax_top, "A", x=-0.20, y=1.18)
 
         ats = _read_atoms_gz(work / f"atomize/atoms/Nipponbare_{rc}.atoms.tsv.gz")
         s_ext, e_ext = int(r_row["refined_start0"]), int(r_row["refined_end0"])
@@ -989,11 +988,34 @@ def make_figs7() -> None:
             sax.set_yticks([])
             for side in ("top", "left", "right"):
                 sax.spines[side].set_visible(False)
+        if cc == 0:
+            ax_div.set_ylabel("dJC", fontsize=6.0, rotation=0, ha="right", va="center", labelpad=3)
+            ax_chn.set_ylabel("Chn", fontsize=6.0, rotation=0, ha="right", va="center", labelpad=3)
         ax_div.tick_params(axis="x", labelbottom=False, bottom=False)
         ax_chn.xaxis.set_major_locator(MaxNLocator(3))
-        ax_chn.tick_params(axis="x", labelsize=6.0, pad=1)
+        ax_chn.tick_params(axis="x", labelsize=6.0, pad=1, length=2)
         if rr == 3:
-            ax_chn.set_xlabel("Core (Mb)", fontsize=6.5, labelpad=1)
+            ax_chn.set_xlabel("Zoomed primary core (Mb)", fontsize=6.4, labelpad=2)
+        zoom_connectors.append((ax_top, ax_div, rs_mb, re_mb))
+
+    inv = fig.transFigure.inverted()
+    for ax_t, ax_d, x_l, x_r in zoom_connectors:
+        for xt, xd in ((x_l, x_l), (x_r, x_r)):
+            p1 = inv.transform(ax_t.transData.transform((xt, ax_t.get_ylim()[0])))
+            p2 = inv.transform(ax_d.transData.transform((xd, 1.0)))
+            fig.lines.append(Line2D([p1[0], p2[0]], [p1[1], p2[1]], transform=fig.transFigure, color="#64748B", lw=0.45, ls=":"))
+
+    fig.legend(
+        handles=[
+            Line2D([0], [0], color=SAT_COL_DARK, lw=2.2, label="Published CentO"),
+            Line2D([0], [0], color="#B98123", lw=2.2, label="CENH3 ChIP-seq"),
+            patches.Patch(facecolor="#DCE8F8", label="Primary call (top axis: chr Mb)"),
+            patches.Patch(facecolor="#F7B267", label="Guided CEN9 (6.77–7.22 Mb)"),
+            patches.Patch(facecolor="#387D87", label="SAT-dominant bin"),
+            patches.Patch(facecolor="#A34734", label="REP-dominant / high-dJC bin"),
+        ],
+        loc="upper center", bbox_to_anchor=(0.52, 0.992), ncol=3, frameon=False, fontsize=6.3, columnspacing=1.0,
+    )
 
     save_pub_figure(fig, SUPP_FIG_DIR / "FigS7_Rice_All12Chr_Refinement_and_Spillover")
 
@@ -1023,9 +1045,12 @@ def make_figs8() -> None:
             L_mb = (re_ - rs) / 1e6
             spans_tmp.append((s, rs, re_, L_mb, ats))
             max_span_mb = max(max_span_mb, L_mb)
-        half_w = max_span_mb * 0.54
-        for r_i, (s, rs, re_, disp_mb, ats) in enumerate(spans_tmp):
+        raw_lengths = [x[3] for x in spans_tmp]
+        cap_mb = 2.0 if (np.median(raw_lengths) < 2.0 and max_span_mb > 2.4) else max_span_mb
+        half_w = cap_mb * 0.58
+        for r_i, (s, rs, re_, full_mb, ats) in enumerate(spans_tmp):
             yt = y_vals[r_i]
+            disp_mb = min(full_mb, cap_mb)
             mid_bp = 0.5 * (rs + re_)
             half_bp = 0.5 * disp_mb * 1e6
             ax.add_patch(patches.Rectangle((-0.5 * disp_mb, yt - 0.28), disp_mb, 0.56, facecolor="#F1F5F9", edgecolor="none"))
@@ -1036,9 +1061,13 @@ def make_figs8() -> None:
                     ax.add_patch(patches.Rectangle((x0, yt - 0.28), (ca1 - ca0) / 1e6, 0.56,
                                                    facecolor=rice_colors[family], edgecolor="none"))
             ax.add_patch(patches.Rectangle((-0.5 * disp_mb, yt - 0.28), disp_mb, 0.56, facecolor="none", edgecolor="#0F172A", lw=0.4))
+            if full_mb > cap_mb:
+                ax.text(0.5 * disp_mb + 0.02 * cap_mb, yt, f"{full_mb:.1f} Mb", va="center", ha="left",
+                        fontsize=6.0, fontfamily="Arial", color="#475569",
+                        bbox=dict(boxstyle="round,pad=0.08", facecolor="white", edgecolor="none", alpha=0.85))
         ax.set_yticks(y_vals)
         ax.set_yticklabels(accs_6 if cc == 0 else ["" for _ in accs_6], fontsize=6.4)
-        ax.set_xlim(-half_w, half_w)
+        ax.set_xlim(-half_w, half_w * (1.32 if cap_mb < max_span_mb else 1.0))
         ax.set_ylim(-0.6, len(accs_6) - 0.4)
         ax.xaxis.set_major_locator(MaxNLocator(3))
         ax.tick_params(axis="x", labelsize=6.1)
@@ -1046,8 +1075,6 @@ def make_figs8() -> None:
             ax.set_xlabel("Midpoint offset (Mb)", fontsize=6.6)
         ax.set_title(f"Rice {rc} (primary)", loc="left", fontsize=7.1)
         despine(ax)
-        if idx_c == 0:
-            add_panel_label(ax, "A", x=-0.34, y=1.08)
 
     fig.legend(
         handles=[
@@ -1103,10 +1130,8 @@ def make_figs9() -> None:
         ax.tick_params(axis="x", labelsize=6.0, pad=1)
         if rr == 6:
             ax.set_xlabel("Midpoint-aligned coordinate (Mb)", fontsize=6.7)
-        ax.set_title(f"Chr {ch} (n = {len(accs_12)})", loc="left", fontsize=6.9, pad=2)
+        ax.set_title(f"Chr{ch} (n = {len(accs_12)})", loc="left", fontsize=6.9, pad=2)
         despine(ax)
-        if idx_c == 0:
-            add_panel_label(ax, "A", x=-0.24, y=1.08)
 
     fig.legend(
         handles=[
@@ -1156,7 +1181,7 @@ def make_figs10() -> None:
             ax.stairs(row_l, edges, color="#334155", lw=0.4, alpha=0.25)
         ax.stairs(np.median(piv_tot, axis=0), edges, color="#0F172A", lw=1.05)
         ax.set_xlim(0.0, 0.10)
-        ax.set_xticks([0, 0.03, 0.06, 0.0975], ["0", "0.03", "0.06", "≥0.095"])
+        ax.set_xticks([0, 0.03, 0.06, 0.0975], ["0", "0.03", "0.06", "≥0.10"])
         ax.tick_params(labelsize=6.1)
         if cc == 0:
             ax.set_ylabel("Mb", fontsize=6.6)
@@ -1164,10 +1189,8 @@ def make_figs10() -> None:
             ax.set_xticklabels([])
         else:
             ax.set_xlabel("Sequence divergence (dJC)", fontsize=6.8)
-        ax.set_title(f"Chr {ch} mean & {len(piv_tot)}-accession traces (Mb)", loc="left", fontsize=6.9, pad=2)
+        ax.set_title(f"Chr{ch} mean & {len(piv_tot)}-accession traces (Mb)", loc="left", fontsize=6.9, pad=2)
         despine(ax)
-        if idx_c == 0:
-            add_panel_label(ax, "A", x=-0.18, y=1.12)
 
     handles, labels = fig.axes[0].get_legend_handles_labels()
     fig.legend(handles=handles, labels=labels, loc="upper center", bbox_to_anchor=(0.54, 0.99), ncol=5, frameon=False, fontsize=6.5)
@@ -1204,11 +1227,9 @@ def make_figs11() -> None:
         ax.xaxis.set_major_locator(MaxNLocator(4))
         ax.tick_params(axis="x", labelsize=6.0, pad=1)
         if rr == 6:
-            ax.set_xlabel("Repeat mass flux vs wild emmer (Mb)", fontsize=6.7)
-        ax.set_title(f"Chr {ch} cohort turnover", loc="left", fontsize=6.9, pad=2)
+            ax.set_xlabel("Repeat length difference vs wild emmer (Mb)", fontsize=6.7)
+        ax.set_title(f"Chr{ch} turnover", loc="left", fontsize=6.9, pad=2)
         despine(ax)
-        if idx_c == 0:
-            add_panel_label(ax, "A", x=-0.24, y=1.08)
 
     handles, labels = fig.axes[0].get_legend_handles_labels()
     fig.legend(handles=handles, labels=labels, loc="upper center", bbox_to_anchor=(0.54, 0.99), ncol=3, frameon=False, fontsize=6.6)
@@ -1256,13 +1277,15 @@ def make_figs12() -> None:
             sub_p = mantel_pairs[(mantel_pairs["chrom"] == chrom) & (mantel_pairs["method"] == m_key) & (mantel_pairs["gold"] == "D_gene_chr")]
             sub_s = mantel_stats[(mantel_stats["chrom"] == chrom) & (mantel_stats["method"] == m_key) & (mantel_stats["gold"] == "D_gene_chr")].iloc[0]
             ax.scatter(sub_p["gene_distance"], sub_p["centatom_distance"], facecolor=m_col, edgecolor="white", lw=0.3, alpha=0.82, s=18)
-            ax.set_title(f"{chrom}: {m_lbl}", loc="left", fontsize=6.8, pad=2)
+            ax.set_title(f"Chr{chrom}: {m_lbl}", loc="left", fontsize=6.8, pad=2)
             ax.xaxis.set_major_locator(MaxNLocator(3))
             ax.yaxis.set_major_locator(MaxNLocator(3))
             ax.tick_params(labelsize=6.1)
             low, high = ax.get_ylim()
             ax.set_ylim(low, high + 0.28 * (high - low))
             ax.text(0.04, 0.95, f"r={float(sub_s['mantel_r']):.2f}, P={float(sub_s['mantel_p']):.2g}", transform=ax.transAxes, va="top", fontsize=6.0, fontfamily="Arial")
+            if j_m == 0:
+                ax.set_ylabel("Distance (Mb)", fontsize=6.4)
             if i_c == 1:
                 ax.set_xlabel("Gene dist.", fontsize=6.5)
             despine(ax)
@@ -1314,8 +1337,8 @@ def make_figs12() -> None:
             v = val_mat[r_i, c_j]
             ax_d.text(c_j + 0.5, r_i + 0.5, f"{v:+.2f}" if abs(v) >= 0.01 else "0", ha="center", va="center", fontsize=6.0, fontfamily="Arial",
                       color="white" if abs(v) > 0.65 * lim else "#1E293B")
-    ax_d.set_xlabel("Chr 2A (left) | Chr 6A (right) divergence bands", fontsize=6.7)
-    ax_d.set_title("Net mass by divergence band", loc="left")
+    ax_d.set_xlabel("Chr2A (left) | Chr6A (right) divergence bands", fontsize=6.7)
+    ax_d.set_title("Net difference by divergence band (Mb)", loc="left")
     cb_d = fig.colorbar(hm, ax=ax_d, fraction=0.042, pad=0.025)
     cb_d.ax.tick_params(labelsize=6.1)
     add_panel_label(ax_d, "D", x=-0.34, y=1.05)
@@ -1362,20 +1385,19 @@ def make_figs13() -> None:
         ax.xaxis.set_major_locator(MaxNLocator(3))
         ax.tick_params(axis="x", labelsize=6.0, pad=1)
         if rr == 4:
-            ax.set_xlabel("Midpoint (Mb)", fontsize=6.5)
+            ax.set_xlabel("Midpoint offset (Mb)", fontsize=6.5)
         star = "*" if ch in ("Chr08", "Chr09", "Chr13", "Chr18") else ""
         ax.set_title(f"{ch}{star}", loc="left", fontsize=7.0, pad=2, color="#BE123C" if star else "#0F172A")
         despine(ax)
-        if idx_c == 0:
-            add_panel_label(ax, "A", x=-0.32, y=1.10)
 
     fig.legend(
         handles=[
             patches.Patch(facecolor=SAT_COL_DARK, label="Tandem repeats (SAT)"),
             patches.Patch(facecolor=REP_COL_TERRA, label="Dispersed repeats (REP)"),
-            patches.Patch(facecolor="#F1F5F9", edgecolor="#0F172A", lw=0.4, label="Unassigned (* chr with ENC repositioning)"),
+            patches.Patch(facecolor="#F1F5F9", edgecolor="#0F172A", lw=0.4, label="Unassigned"),
+            Line2D([0], [0], color="none", marker="$*$", markersize=7, markerfacecolor="#BE123C", markeredgecolor="#BE123C", label="Chr with ENC repositioning"),
         ],
-        loc="upper center", bbox_to_anchor=(0.53, 0.985), ncol=3, frameon=False, fontsize=6.6,
+        loc="upper center", bbox_to_anchor=(0.51, 0.985), ncol=4, frameon=False, fontsize=6.5, columnspacing=0.9,
     )
     save_pub_figure(fig, SUPP_FIG_DIR / "FigS13_Soybean_All20Chr_Pangenome_Barcodes")
 

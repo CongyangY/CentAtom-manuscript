@@ -29,5 +29,5 @@ with tempfile.TemporaryDirectory() as tmp:
         atoms['track'] = atoms.channel
         atoms.loc[atoms.cluster.isin(gm),'track'] = 'CentGm-like'
         atoms.loc[(atoms.channel=='SAT') & atoms.known_family.str.contains('CentGm',na=False),'track'] = 'CentGm'
-        rows.append(atoms[['sample','chrom','start0','end0','track','cluster','known_family']])
+        rows.append(atoms[['sample','chrom','start0','end0','track','cluster','known_family','div_jc']])
     pd.concat(rows).to_csv('window_atoms.tsv.gz',sep='\t',index=False)

@@ -167,7 +167,7 @@ def build_all_tables() -> list[tuple[str, str, str, str, list[tuple[str | None, 
         "Supplementary Table S2. Cross-species centromere repeat composition, template divergence gradients, and independent repeat-family channel validation.",
         "Assigned concordance excludes unassigned bases. Region recall includes them where independent spans exist.",
         [
-            ("Part A. Cohort-level centromere architecture and center-edge dJC contrast", cs),
+            ("Part A. Species-level centromere architecture and center-edge dJC contrast", cs),
             ("Part B. Reference overlaps and wheat family-labelled assignments", cv5),
             ("Part C. Expected channel / assigned bases and / evaluated bases; wheat family labels do not measure recall", channel_summary(cv)),
             ("Part D. Wheat assigned fractions of whole cores by mode", pd.read_table(CENTATOM_ROOT / "examples/wheat_12acc_2A_6A/coverage_comparison.tsv")),
@@ -196,12 +196,12 @@ def build_all_tables() -> list[tuple[str, str, str, str, list[tuple[str | None, 
     tables.append((
         "Table S3",
         "Table_S3_Localization_Ablation_173_and_42Panel.xlsx",
-        "Supplementary Table S3. CentAtom localization component ablation across 173 centromeres and uncropped whole-chromosome evaluation across 42 chromosomes.",
+        "Supplementary Table S3. CentAtom localization module contributions across 173 centromeres and full-length chromosome evaluation across 42 chromosomes.",
         "Wheat calibration (n = 24) fixed parameters prior to frozen evaluation on held-out wheat (n = 144) and Arabidopsis Col-CEN (n = 5).",
         [
-            ("Part A. 173-sequence localization ablation summary (CentAtom versions and single-signal baselines)", bs_all),
-            ("Part B. 42 complete uncropped chromosome localization metrics", wc42[wc42_cols]),
-            ("Part C. Held-out wheat calls with a mode change", switched),
+            ("Part A. 173-sequence localization module-contribution summary (CentAtom versions and single-signal baselines)", bs_all),
+            ("Part B. 42 full-length chromosome localization metrics", wc42[wc42_cols]),
+            ("Part C. Held-out wheat calls switching refinement branch with monomer periodicity filtering", switched),
         ],
     ))
 
@@ -230,11 +230,11 @@ def build_all_tables() -> list[tuple[str, str, str, str, list[tuple[str | None, 
     tables.append((
         "Table S4",
         "Table_S4_Uncropped_WholeChrom_Peer_Benchmark.xlsx",
-        "Supplementary Table S4. Uncropped full-length chromosome six-tool head-to-head benchmark (32.5–803.5 Mb, single-worker protocol).",
+        "Supplementary Table S4. Full-length chromosome six-tool head-to-head benchmark (32.5–803.5 Mb, single-worker protocol).",
         "Single-worker measurements pinned to dedicated physical cores with a 43,200 s (12 h) wall-time cap and uncapped memory.",
         [
-            ("Part A. Uncropped full-chromosome accuracy across five species (36 reference rows)", wc_peer[wc_peer_cols]),
-            ("Part B. Paired cropped (±5 Mb) versus full-length chromosome comparisons (12 rows)", wc_paired[wc_paired_cols]),
+            ("Part A. Full-length chromosome accuracy across five species (36 reference rows)", wc_peer[wc_peer_cols]),
+            ("Part B. Paired pre-extracted local window (±5 Mb) versus full-length chromosome comparisons (12 rows)", wc_paired[wc_paired_cols]),
             ("Part C. Complete 30-run controlled single-worker runtime and Peak RSS ledger", wc_timing[wc_timing_cols]),
         ],
     ))
@@ -284,7 +284,7 @@ def build_all_tables() -> list[tuple[str, str, str, str, list[tuple[str | None, 
         "Accessions: Col-0, Ler-0, BARA-C-5, IP-Cat-0, Cvi-0, Tanz-1, Rabacal-1, and BANI-C-12 across Chr1–Chr5.",
         [
             ("Part A. 40-chromosome localization, published-domain interval and atom recall, 5S rDNA shoulder, and ATHILA base-pair capture", ara40),
-            ("Part B. CEN4 left-versus-right CEN178 subfamily bipartition and 5S rDNA mass across eight accessions", ara_bip),
+            ("Part B. CEN4 left-versus-right CEN178 subfamily bipartition and 5S rDNA sequence length across eight accessions", ara_bip),
             ("Part C. CEN178-like SAT and ATHILA-homologous REP center minus edge divergence (dJC) across Chr1–Chr5", ara_sp),
             ("Part D. Template evidence: direct ATHILA matches, 5S-supported clusters and period-defined CEN178-like SAT", pd.read_table(ANALYSES_ROOT / "arabidopsis_pan5/template_evidence.tsv")),
             ("Part E. Published intervals used for recall", pd.read_table(ANALYSES_ROOT / "arabidopsis_pan5/domain_intervals.tsv")),
@@ -329,19 +329,20 @@ def build_all_tables() -> list[tuple[str, str, str, str, list[tuple[str | None, 
         "Supplementary Table S8. Tetraploid wheat pan-centromere metrics across 12 accessions (including wild emmer Zavitan) and all 14 chromosomes (168 centromeres).",
         "Mantel tests compare centromere divergence matrices against nuclear gene distances across 66 accession pairs (9,999 permutations).",
         [
-            ("Part A. Whole-pangenome equal-weight Mantel correlation against nuclear gene genealogy", w_mantel),
+            ("Part A. Whole-pangenome equal-weight Mantel correlation against nuclear gene phylogeny", w_mantel),
             ("Part B. Domestication group repeat turnover relative to wild emmer reference panel", w_grp),
             ("Part C. Per-chromosome localization, repeat composition, and Mantel coupling (n = 12 per chromosome)", w_chr),
             ("Part D. 168 local calls and turnover; genomic columns use original chromosome coordinates (zero-based, half-open)", w_core),
             ("Part E. Unit-normalized L1, archived; BH q across 14 chromosomes separately for Pearson and Spearman", pd.read_table(wheat / "unit_l1_mantel.tsv")),
             ("Part F. CentAtom v1.2.0 comparison of archived all-14 atoms", pd.read_table(wheat / "v120_unit_l1_mantel.tsv")),
-            ("Part G. CentAtom v1.2.0 unmatched mass (Mb) vs wild mean; Cereba requires unanimous cluster labels", pd.read_table(wheat / "v120_flows.tsv")),
+            ("Part G. CentAtom v1.2.0 unmatched sequence length (Mb) vs wild mean; Cereba requires unanimous cluster labels", pd.read_table(wheat / "v120_flows.tsv")),
             ("Part H. Separate 2A/6A sensitive panel", pd.read_table(CENTATOM_ROOT / "examples/wheat_12acc_2A_6A/atomize/atomize_summary.tsv").drop(columns="fasta_path")),
         ],
     ))
 
     # Table S9 (Result 6): Expanded 4-Accession x 20-Chromosome Soybean Pan-Centromere (80 centromeres) & ENC Loci
     soy80 = pd.read_csv(ANALYSES_ROOT / "soybean_pan20/soybean_80chr_pangenome_summary.tsv", sep="\t")
+    soy_emp = pd.read_csv(SOY_CHIP / "soybean_empirical_domain_composition.tsv", sep="\t")
     soy_enc = pd.read_csv(ANALYSES_ROOT / "soybean_pan20/soybean_loci.tsv", sep="\t")
     tables.append((
         "Table S9",
@@ -349,15 +350,16 @@ def build_all_tables() -> list[tuple[str, str, str, str, list[tuple[str | None, 
         "Supplementary Table S9. Soybean pan-centromere repeat architecture across four 20-chromosome assemblies (80 centromeres) and evolutionary centromere repositioning loci.",
         "CentGm-like SAT: a cluster with a CentGm label or a period within 6 bp of 91.5, 183, 273, 366, 413, 444, 549, 642, 732, 824 or 915 bp. Probe hits count exact matches on both strands.",
         [
-            ("Part A. Original fixed windows and roles used for repeat composition. Empirical CENH3 boundaries are in D and E.", soy_enc),
+            ("Part A. Repeat composition, ChIP/Input enrichment, and SAT divergence across empirical CENH3 domains and CentGm cores on Chr08, Chr09, Chr13, and Chr18", soy_emp),
             ("Part B. Complete 80-chromosome pan-soybean physical centromere repeat catalog", soy80),
             ("Part C. CENH3 ChIP and input sequencing. Counts are read ends. Duplicate percentages use passing nuclear ends.",
              pd.read_table(SOY_CHIP / "chipseq_alignment_qc.tsv")),
             ("Part D. Chromosome-wide peaks (maximum 21-bin median ChIP/input at 10 kb) and empirical domains. Coordinates in bp, zero-based and half-open.",
              pd.read_table(SOY_CHIP / "soybean_cenh3_empirical_domains.tsv")),
-            ("Part E. Empirical minus fixed boundaries (bp). Regional FE uses mean 10 kb CPM + 0.25 per library. Dense SAT bins contain ≥50% CentGm-like SAT within the comparison window.",
+            ("Part E. Empirical minus prior approximate reference boundaries (bp). Regional FE uses mean 10 kb CPM + 0.25 per library.",
              pd.read_table(SOY_CHIP / "soybean_cenh3_locus_contrasts.tsv")),
-            ("Part F. GSA FASTQ downloads and MD5 verification", pd.read_table(SOY_CHIP / "chipseq_download_receipts.tsv")),
+            ("Part F. Historical fixed comparison windows for reference", soy_enc),
+            ("Part G. GSA FASTQ downloads and MD5 verification", pd.read_table(SOY_CHIP / "chipseq_download_receipts.tsv")),
         ],
     ))
 
